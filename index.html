@@ -115,12 +115,13 @@ input:focus, textarea:focus, select:focus { border-color: var(--accent); backgro
 }
 
 /* Set Row Styling */
-.set-row { display: flex; align-items: center; justify-content: space-between; padding: 6px 0; border-bottom: 1px dashed #F1F5F9; font-size: 12px; }
+.set-row { display: flex; align-items: center; justify-content: space-between; padding: 6px 0; border-bottom: 1px dashed #F1F5F9; font-size: 12px; gap: 6px; }
 .exercise-card.completed-exercise .set-row { border-bottom-color: #DCFCE7; }
 .set-row:last-child { border-bottom: none; }
-.set-input-group { display: flex; align-items: center; gap: 6px; }
+.set-input-group { display: flex; align-items: center; gap: 6px; flex: 1; justify-content: flex-end; min-width: 0; }
 .set-input { width: 76px; padding: 5px 6px; text-align: center; font-size: 12px; font-weight: 700; border-radius: 6px; font-family: 'JetBrains Mono', monospace; }
-.check-btn { width: 28px; height: 28px; border-radius: 8px; border: 1px solid var(--border-color); background: white; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 13px; color: #CBD5E1; transition: all 0.2s; }
+.set-input-wide { min-width: 145px; flex: 1; text-align: left; padding-left: 8px; padding-right: 8px; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 11.5px; }
+.check-btn { width: 28px; height: 28px; border-radius: 8px; border: 1px solid var(--border-color); background: white; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 13px; color: #CBD5E1; transition: all 0.2s; flex-shrink: 0; }
 .check-btn.completed { background: #10B981; border-color: #10B981; color: white; }
 
 /* Meal Item */
@@ -291,51 +292,6 @@ nav.bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: rgba
       </div>
 
       <div id="exercise-list-container"></div>
-    </div>
-
-    <!-- Hyrox Station Benchmarks Card (Shown in Hyrox Mode) -->
-    <div id="view-hyrox-benchmarks" class="card hidden">
-      <div class="row" style="margin-bottom: 4px;">
-        <span class="badge badge-red">HYROX TELEMETRY</span>
-        <span style="font-size: 10px; font-weight: 700; color: var(--text-muted);">4 Starch : 3 No-Starch Block</span>
-      </div>
-      <h2 style="font-size: 16px; font-weight: 800; margin-top: 4px;">Station Benchmarks & Pacing</h2>
-      <p style="font-size: 11px; color: var(--text-muted); margin-bottom: 14px;">Log race-simulation targets (syncs to Trends tab)</p>
-
-      <div style="display: flex; flex-direction: column; gap: 10px;">
-        <div style="padding: 12px; background: #F8FAFC; border-radius: 12px; border: 1px solid var(--border-color);">
-          <div class="row">
-            <span style="font-size: 13px; font-weight: 700;">Compromised 1km Run</span>
-            <span class="badge badge-gray">Target: 12.6–13.0 km/h</span>
-          </div>
-          <div class="row" style="margin-top: 8px; gap: 8px;">
-            <input type="text" placeholder="Logged Pace (e.g. 12.8 km/h)" id="hyrox-pace-input">
-            <button onclick="saveHyroxBenchmark('pace')" class="btn" style="padding: 6px 12px; font-size: 11px;">Save</button>
-          </div>
-        </div>
-
-        <div style="padding: 12px; background: #F8FAFC; border-radius: 12px; border: 1px solid var(--border-color);">
-          <div class="row">
-            <span style="font-size: 13px; font-weight: 700;">SkiErg 1000m Pace</span>
-            <span class="badge badge-gray">Damper 5</span>
-          </div>
-          <div class="row" style="margin-top: 8px; gap: 8px;">
-            <input type="text" placeholder="Split (e.g. 2:04 / 500m)" id="hyrox-skierg-input">
-            <button onclick="saveHyroxBenchmark('skierg')" class="btn" style="padding: 6px 12px; font-size: 11px;">Save</button>
-          </div>
-        </div>
-
-        <div style="padding: 12px; background: #F8FAFC; border-radius: 12px; border: 1px solid var(--border-color);">
-          <div class="row">
-            <span style="font-size: 13px; font-weight: 700;">Sled Push 4x25m (102kg+)</span>
-            <span class="badge badge-gray">Turf Sim</span>
-          </div>
-          <div class="row" style="margin-top: 8px; gap: 8px;">
-            <input type="text" placeholder="Split Time (e.g. 2:45)" id="hyrox-sled-input">
-            <button onclick="saveHyroxBenchmark('sled')" class="btn" style="padding: 6px 12px; font-size: 11px;">Save</button>
-          </div>
-        </div>
-      </div>
     </div>
 
     <!-- EXTRA / OFF-PROGRAM EXERCISES -->
@@ -975,7 +931,7 @@ function closeConfirmModal() {
    ======================================================== */
 var DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 var DAY_INDEX_MAP = { 'Mon': 0, 'Tue': 1, 'Wed': 2, 'Thu': 3, 'Fri': 4, 'Sat': 5, 'Sun': 6 };
-var STORAGE_VERSION = 'v1.2.1';
+var STORAGE_VERSION = 'v1.2.2';
 
 function getISOWeekNumber(d) {
   var date = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
@@ -1113,7 +1069,7 @@ var WORKOUT_SCHEDULE = {
       { id: 'w4', name: 'Chest Supported Rows', type: 'STRENGTH SETS', sets: buildSets(6, 3, '34 each') },
       { id: 'w5', name: 'DB Bicep Curls', type: 'STRENGTH SETS', sets: buildSets(12, 3, '20') },
       { id: 'w6', name: "Captain's Chair", type: 'STRENGTH SETS', sets: buildSets(10, 3, '12') },
-      { id: 'w7', name: 'Football Match', type: 'ENGINE / AEROBIC', sets: [{ defaultWeight: 'Midfield', defaultReps: '60-90m' }] }
+      { id: 'w7', name: 'Football Match', type: 'ENGINE / AEROBIC', sets: [{ defaultWeight: 'Midfield', defaultReps: '60 mins' }] }
     ]
   },
   'Thu': {
@@ -1170,12 +1126,12 @@ var WORKOUT_SCHEDULE = {
 /* HYROX BLOCK WORKOUT SCHEDULE (4 STARCH : 3 NO-STARCH DEFICIT) */
 var HYROX_WORKOUT_SCHEDULE = {
   'Mon': {
-    title: 'Zone 2 Run',
-    focus: 'Fasted Aerobic Base Engine',
+    title: 'Zone 2 Run (60 mins)',
+    focus: 'Fasted Aerobic Base Engine • 60 mins',
     fuelType: 'No-Starch Day',
     badgeType: 'badge-gray',
     exercises: [
-      { id: 'hx_m1', name: 'Zone 2 Run (Fasted)', description: 'Steady conversational aerobic pace before 11:30 meal', type: 'ENGINE / AEROBIC', sets: [{ defaultWeight: '45-60 mins', defaultReps: 'Zone 2' }] }
+      { id: 'hx_m1', name: 'Zone 2 Run (60 mins)', description: 'Steady conversational aerobic pace before 11:30 meal', type: 'ENGINE / AEROBIC', sets: [{ defaultWeight: '60 mins', defaultReps: 'Zone 2' }] }
     ]
   },
   'Tue': {
@@ -1190,11 +1146,11 @@ var HYROX_WORKOUT_SCHEDULE = {
   },
   'Wed': {
     title: 'Football',
-    focus: 'Competitive Match Conditioning',
+    focus: 'Competitive Match Conditioning • 60 mins',
     fuelType: 'Starch Day',
     badgeType: 'badge-purple',
     exercises: [
-      { id: 'hx_w1', name: 'Football Match', description: 'Fuel with 75g oats & grapes at 16:00 pre-pitch', type: 'ENGINE / AEROBIC', sets: [{ defaultWeight: 'Match Pace', defaultReps: '60-90m' }] }
+      { id: 'hx_w1', name: 'Football Match', description: 'Fuel with 75g oats & grapes at 16:00 pre-pitch', type: 'ENGINE / AEROBIC', sets: [{ defaultWeight: 'Match Pace', defaultReps: '60 mins' }] }
     ]
   },
   'Thu': {
@@ -1203,8 +1159,20 @@ var HYROX_WORKOUT_SCHEDULE = {
     fuelType: 'Starch Day',
     badgeType: 'badge-purple',
     exercises: [
-      { id: 'hx_th1', name: 'Compromised Hyrox Rounds', description: '1km compromised run + Hyrox station efforts (SkiErg / Row / Wall Balls / Burpee Broad Jumps)', type: 'ENGINE / AEROBIC', sets: buildSets('1km + Stn', 4, 'Race Pace') },
-      { id: 'hx_th2', name: 'Wall Balls (Race Standard)', type: 'STRENGTH SETS', sets: buildSets(25, 4, '9') }
+      {
+        id: 'hx_th1',
+        name: 'Compromised Hyrox Rounds',
+        description: '4-station compromised run simulation',
+        type: 'ENGINE / AEROBIC',
+        rowLabel: 'Round',
+        wideLeftInput: true,
+        sets: [
+          { defaultWeight: '1km + Ski Erg', defaultReps: '1000m' },
+          { defaultWeight: '1km + Burpees', defaultReps: '80m' },
+          { defaultWeight: '1km + Lunges', defaultReps: '100m' },
+          { defaultWeight: '1km + Wall Balls', defaultReps: '60-75 reps' }
+        ]
+      }
     ]
   },
   'Fri': {
@@ -1223,11 +1191,11 @@ var HYROX_WORKOUT_SCHEDULE = {
     fuelType: 'Starch Day',
     badgeType: 'badge-purple',
     exercises: [
-      { id: 'hx_sa1', name: 'Threshold 1 km Intervals', description: 'Target 12.6–13.0 km/h with controlled 60–90s rest', type: 'ENGINE / AEROBIC', sets: buildSets('1km', 5, '12.8 km/h') },
-      { id: 'w1', name: 'Bench Press', type: 'STRENGTH SETS', sets: buildSets(5, 3, '105') },
-      { id: 'hx_sa3', name: 'Weighted Pull Ups', type: 'STRENGTH SETS', sets: buildSets(7, 3, '25') },
-      { id: 'w3', name: 'Military Press', type: 'STRENGTH SETS', sets: buildSets(6, 3, '62.5') },
-      { id: 'hx_sa5', name: 'Chest Supported Rows', type: 'STRENGTH SETS', sets: buildSets(6, 3, '34 each') }
+      { id: 'hx_sa1', name: 'Threshold 1 km Intervals', description: 'Target 13.8 - 14.2 km/h with controlled 60–90s rest', type: 'ENGINE / AEROBIC', sets: buildSets('1km', 5, '13.8 - 14.2 km/h') },
+      { id: 'w1', name: 'Bench Press', type: 'STRENGTH SETS', sets: buildSets(5, 2, '105') },
+      { id: 'hx_sa3', name: 'Weighted Pull Ups', type: 'STRENGTH SETS', sets: buildSets(7, 2, '25') },
+      { id: 'w3', name: 'Military Press', type: 'STRENGTH SETS', sets: buildSets(6, 2, '62.5') },
+      { id: 'hx_sa5', name: 'Weighted Dips', type: 'STRENGTH SETS', sets: buildSets(6, 2, '20') }
     ]
   },
   'Sun': {
@@ -1236,10 +1204,11 @@ var HYROX_WORKOUT_SCHEDULE = {
     fuelType: 'Starch Day',
     badgeType: 'badge-purple',
     exercises: [
-      { id: 'su1', name: 'Back Squat', type: 'STRENGTH SETS', sets: buildSets(3, 3, '110') },
-      { id: 'su2', name: 'RDLs', type: 'STRENGTH SETS', sets: buildSets(6, 3, '120') },
-      { id: 'hx_su3', name: 'Heavy Sled Push & Pull', type: 'ENGINE / AEROBIC', sets: buildSets('25m', 4, '102+') },
-      { id: 'hx_su4', name: 'Farmer Carry', type: 'STRENGTH SETS', sets: buildSets('100m', 4, '2x24') },
+      { id: 'su1', name: 'Back Squat', type: 'STRENGTH SETS', sets: buildSets(3, 2, '110') },
+      { id: 'su2', name: 'RDLs', type: 'STRENGTH SETS', sets: buildSets(6, 2, '120') },
+      { id: 'hx_su3_push', name: 'Sled Push', type: 'ENGINE / AEROBIC', sets: buildSets('25m', 3, '152kg') },
+      { id: 'hx_su3_pull', name: 'Sled Pull', type: 'ENGINE / AEROBIC', sets: buildSets('25m', 3, '103kg') },
+      { id: 'hx_su4', name: 'Farmer Carry', type: 'STRENGTH SETS', sets: buildSets('200m', 1, '2x24') },
       { id: 'hx_su5', name: 'Sandbag Lunges', type: 'STRENGTH SETS', sets: [{ defaultWeight: '30', defaultReps: '6 lengths' }] }
     ]
   }
@@ -1904,7 +1873,6 @@ function setProgramMode(mode, save) {
   var workoutModeTag = document.getElementById('workout-mode-tag');
   var nutritionModeTag = document.getElementById('nutrition-mode-tag');
   var nutritionSub = document.getElementById('nutrition-card-subtitle');
-  var hyroxBenchmarks = document.getElementById('view-hyrox-benchmarks');
 
   if (mode === 'hyrox') {
     if (standardBtn) standardBtn.className = 'prog-toggle-btn';
@@ -1919,7 +1887,6 @@ function setProgramMode(mode, save) {
     if (workoutModeTag) workoutModeTag.classList.remove('hidden');
     if (nutritionModeTag) nutritionModeTag.classList.remove('hidden');
     if (nutritionSub) nutritionSub.innerText = '4 Starch : 3 No-Starch Deficit • Water-based protein shakes';
-    if (hyroxBenchmarks) hyroxBenchmarks.classList.remove('hidden');
   } else {
     if (standardBtn) standardBtn.className = 'prog-toggle-btn active-standard';
     if (hyroxBtn) hyroxBtn.className = 'prog-toggle-btn';
@@ -1933,7 +1900,6 @@ function setProgramMode(mode, save) {
     if (workoutModeTag) workoutModeTag.classList.add('hidden');
     if (nutritionModeTag) nutritionModeTag.classList.add('hidden');
     if (nutritionSub) nutritionSub.innerText = 'Prioritize clean starches around training';
-    if (hyroxBenchmarks) hyroxBenchmarks.classList.add('hidden');
   }
 
   selectDay(activeDay);
@@ -2040,6 +2006,9 @@ function renderWorkoutTab(day) {
 
     html += '<div>';
 
+    var rowPrefix = ex.rowLabel || 'Set';
+    var leftInputClass = ex.wideLeftInput ? 'set-input set-input-wide' : 'set-input';
+
     for (var j = 0; j < ex.sets.length; j++) {
       var s = ex.sets[j];
       var setKey = `${prefix}${day}_${ex.id}_set_${j}`;
@@ -2048,10 +2017,10 @@ function renderWorkoutTab(day) {
       var repsVal = (appState.customSets && appState.customSets[setKey] && appState.customSets[setKey].reps) || s.defaultReps;
 
       html += '<div class="set-row">';
-      html += `<span style="font-weight: 700; color: var(--text-muted); font-size: 11px;">Set ${j + 1}</span>`;
+      html += `<span style="font-weight: 700; color: var(--text-muted); font-size: 11px; white-space: nowrap; flex-shrink: 0;">${rowPrefix} ${j + 1}</span>`;
       html += '<div class="set-input-group">';
-      html += `<input type="text" class="set-input" value="${weightVal}" onchange="updateSetData('${setKey}', 'weight', this.value)">`;
-      html += '<span style="color: var(--text-muted); font-size: 11px;">×</span>';
+      html += `<input type="text" class="${leftInputClass}" value="${weightVal}" onchange="updateSetData('${setKey}', 'weight', this.value)">`;
+      html += '<span style="color: var(--text-muted); font-size: 11px; flex-shrink: 0;">×</span>';
       html += `<input type="text" class="set-input" value="${repsVal}" onchange="updateSetData('${setKey}', 'reps', this.value)">`;
       html += `<button onclick="toggleSetDone('${setKey}')" class="check-btn ${isDone ? 'completed' : ''}">✓</button>`;
       html += '</div>';
