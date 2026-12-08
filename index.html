@@ -943,33 +943,33 @@ function getISOWeekNumber(d) {
 
 function getCurrentWeekKey() {
   var now = new Date();
-  return `${now.getFullYear()}_W${getISOWeekNumber(now)}`;
+  return now.getFullYear() + '_W' + getISOWeekNumber(now);
 }
 
 function getOrdinalSuffix(n) {
-  var s = ["th", "st", "nd", "rd"];
+  var s = ['th', 'st', 'nd', 'rd'];
   var v = n % 100;
   return n + (s[(v - 20) % 10] || s[v] || s[0]);
 }
 
 function getDateForDay(targetDay) {
   var now = new Date();
-  var currentJsDay = now.getDay(); 
+  var currentJsDay = now.getDay();
   var currentDayIndex = (currentJsDay === 0) ? 6 : (currentJsDay - 1);
   var targetIndex = DAY_INDEX_MAP[targetDay] !== undefined ? DAY_INDEX_MAP[targetDay] : 0;
-  
+
   var diff = targetIndex - currentDayIndex;
   var resultDate = new Date(now);
   resultDate.setDate(now.getDate() + diff);
 
   var dayOfMonth = resultDate.getDate();
-  var monthNames = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  var monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   var monthName = monthNames[resultDate.getMonth()];
   var year = resultDate.getFullYear();
   var weekNum = getISOWeekNumber(resultDate);
 
   return {
-    formatted: `${dayOfMonth}, ${monthName} ${year} (W${weekNum})`,
+    formatted: dayOfMonth + ', ' + monthName + ' ' + year + ' (W' + weekNum + ')',
     isToday: diff === 0
   };
 }
@@ -977,7 +977,7 @@ function getDateForDay(targetDay) {
 function getUpcomingDateForDay(fromDay, targetDay) {
   var fromIdx = DAY_INDEX_MAP[fromDay] !== undefined ? DAY_INDEX_MAP[fromDay] : 0;
   var targetIdx = DAY_INDEX_MAP[targetDay] !== undefined ? DAY_INDEX_MAP[targetDay] : 0;
-  
+
   var daysAhead = (targetIdx - fromIdx + 7) % 7;
   if (daysAhead === 0) daysAhead = 7;
 
@@ -989,12 +989,12 @@ function getUpcomingDateForDay(fromDay, targetDay) {
   var targetDate = new Date(now);
   targetDate.setDate(now.getDate() + diffFromToday + daysAhead);
 
-  var dayNames = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-  var monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-  
+  var dayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  var monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
   return {
     dayName: dayNames[targetDate.getDay()],
-    formatted: `${dayNames[targetDate.getDay()]}, ${getOrdinalSuffix(targetDate.getDate())} ${monthNames[targetDate.getMonth()]}`,
+    formatted: dayNames[targetDate.getDay()] + ', ' + getOrdinalSuffix(targetDate.getDate()) + ' ' + monthNames[targetDate.getMonth()],
     daysAhead: daysAhead
   };
 }
@@ -1003,40 +1003,25 @@ function getDefaultDayMapping() {
   return { 'Mon': 'Mon', 'Tue': 'Tue', 'Wed': 'Wed', 'Thu': 'Thu', 'Fri': 'Fri', 'Sat': 'Sat', 'Sun': 'Sun' };
 }
 
-function getActiveWorkoutSchedule() {
-  return (appState.mode === 'hyrox') ? HYROX_WORKOUT_SCHEDULE : WORKOUT_SCHEDULE;
-}
-
-function getActiveDayMappingObj() {
-  if (appState.mode === 'hyrox') {
-    if (!appState.hyroxDayMapping) appState.hyroxDayMapping = getDefaultDayMapping();
-    return appState.hyroxDayMapping;
+function getMappedDay(day, modeOverride) {
+  var m = modeOverride || appState.mode || 'standard';
+  if (appState.dayMapping && appState.dayMapping[m] && appState.dayMapping[m][day]) {
+    return appState.dayMapping[m][day];
   }
-  if (!appState.dayMapping) appState.dayMapping = getDefaultDayMapping();
-  return appState.dayMapping;
-}
-
-function getMappedDay(day) {
-  var mapping = getActiveDayMappingObj();
-  return (mapping && mapping[day]) ? mapping[day] : day;
-}
-
-function getTrackingPrefix() {
-  return (appState.mode === 'hyrox') ? 'hx_' : '';
+  return day;
 }
 
 /* ========================================================
-   EXERCISE SCHEDULE BUILDER (REPS X SETS LOGIC)
+   EXERCISE SCHEDULE BUILDER & DUAL BLOCK PROGRAMS
    ======================================================== */
-function buildSets(reps, setTotal, weight) {
+function buildSets(reps, setTotal, weight, wide) {
   var sets = [];
   for (var i = 0; i < setTotal; i++) {
-    sets.push({ defaultWeight: String(weight), defaultReps: String(reps) });
+    sets.push({ defaultWeight: String(weight), defaultReps: String(reps), wide: !!wide });
   }
   return sets;
 }
 
-/* STANDARD APEX WORKOUT SCHEDULE */
 var WORKOUT_SCHEDULE = {
   'Mon': {
     title: 'Recovery Engine',
@@ -1050,7 +1035,7 @@ var WORKOUT_SCHEDULE = {
   'Tue': {
     title: 'REST',
     focus: 'Yoga & Active Recovery',
-    fuelType: 'No-Starch Day',
+    fuelType: 'Non-Starch Day',
     badgeType: 'badge-gray',
     exercises: [
       { id: 't_rest', name: 'Rest', description: 'Rest full day', type: 'RECOVERY', sets: [{ defaultWeight: 'Rest', defaultReps: 'Full Day' }] },
@@ -1090,7 +1075,7 @@ var WORKOUT_SCHEDULE = {
   'Fri': {
     title: 'REST',
     focus: 'Yoga & Recovery',
-    fuelType: 'No-Starch Day',
+    fuelType: 'Non-Starch Day',
     badgeType: 'badge-gray',
     exercises: [
       { id: 'f_rest', name: 'Rest', description: 'Rest full day', type: 'RECOVERY', sets: [{ defaultWeight: 'Rest', defaultReps: 'Full Day' }] },
@@ -1123,99 +1108,96 @@ var WORKOUT_SCHEDULE = {
   }
 };
 
-/* HYROX BLOCK WORKOUT SCHEDULE (4 STARCH : 3 NO-STARCH DEFICIT) */
 var HYROX_WORKOUT_SCHEDULE = {
   'Mon': {
-    title: 'Zone 2 Run (60 mins)',
-    focus: 'Fasted Aerobic Base Engine • 60 mins',
+    title: 'Zone 2 Aerobic Engine',
+    focus: 'Fasted Zone 2 Run (60 mins)',
     fuelType: 'No-Starch Day',
     badgeType: 'badge-gray',
     exercises: [
-      { id: 'hx_m1', name: 'Zone 2 Run (60 mins)', description: 'Steady conversational aerobic pace before 11:30 meal', type: 'ENGINE / AEROBIC', sets: [{ defaultWeight: '60 mins', defaultReps: 'Zone 2' }] }
+      { id: 'hx_m1', name: 'Zone 2 Run (60 mins)', description: 'Conversational aerobic base pace (fasted)', type: 'ENGINE / AEROBIC', sets: [{ defaultWeight: '60 mins', defaultReps: 'Zone 2' }] }
     ]
   },
   'Tue': {
     title: 'REST - Yoga',
-    focus: 'Mobility & Parasympathetic Recovery',
+    focus: 'Active Recovery & Mobility',
     fuelType: 'No-Starch Day',
     badgeType: 'badge-gray',
     exercises: [
-      { id: 'hx_t_rest', name: 'Rest', description: 'Rest full day', type: 'RECOVERY', sets: [{ defaultWeight: 'Rest', defaultReps: 'Full Day' }] },
-      { id: 'hx_t_yoga', name: 'Yoga / Stretching', description: 'Active recovery and mobility', type: 'SKILL / DRILL', sets: [{ defaultWeight: '30 mins', defaultReps: 'Routine' }] }
+      { id: 'hx_t1', name: 'Rest', description: 'Rest full day — CNS & tendon recovery', type: 'RECOVERY', sets: [{ defaultWeight: 'Rest', defaultReps: 'Full Day' }] },
+      { id: 'hx_t2', name: 'Yoga / Mobility Flow', description: 'Hips, thoracic spine, and ankle mobility', type: 'SKILL / DRILL', sets: [{ defaultWeight: '30 mins', defaultReps: 'Routine' }] }
     ]
   },
   'Wed': {
-    title: 'Football',
-    focus: 'Competitive Match Conditioning • 60 mins',
+    title: 'Football Match',
+    focus: 'Competitive Match Engine (60 mins)',
     fuelType: 'Starch Day',
     badgeType: 'badge-purple',
     exercises: [
-      { id: 'hx_w1', name: 'Football Match', description: 'Fuel with 75g oats & grapes at 16:00 pre-pitch', type: 'ENGINE / AEROBIC', sets: [{ defaultWeight: 'Match Pace', defaultReps: '60 mins' }] }
+      { id: 'hx_w1', name: 'Football Match', description: 'High-output multi-directional aerobic & anaerobic match play', type: 'ENGINE / AEROBIC', sets: [{ defaultWeight: 'Midfield', defaultReps: '60 mins' }] }
     ]
   },
   'Thu': {
     title: 'Compromised Hyrox Rounds',
-    focus: 'Race-Pace Transitions & Compromised Running',
+    focus: '4 Paired Running + Station Rounds',
     fuelType: 'Starch Day',
     badgeType: 'badge-purple',
     exercises: [
       {
         id: 'hx_th1',
         name: 'Compromised Hyrox Rounds',
-        description: '4-station compromised run simulation',
-        type: 'ENGINE / AEROBIC',
-        rowLabel: 'Round',
-        wideLeftInput: true,
+        description: 'Complete each 1km run directly into the paired station',
+        type: 'HYROX ENGINE',
+        roundLabels: true,
         sets: [
-          { defaultWeight: '1km + Ski Erg', defaultReps: '1000m' },
-          { defaultWeight: '1km + Burpees', defaultReps: '80m' },
-          { defaultWeight: '1km + Lunges', defaultReps: '100m' },
-          { defaultWeight: '1km + Wall Balls', defaultReps: '60-75 reps' }
+          { defaultWeight: '1km + Ski Erg', defaultReps: '1000m', wide: true },
+          { defaultWeight: '1km + Burpees', defaultReps: '80m', wide: true },
+          { defaultWeight: '1km + Lunges', defaultReps: '100m', wide: true },
+          { defaultWeight: '1km + Wall Balls', defaultReps: '60-75 reps', wide: true }
         ]
       }
     ]
   },
   'Fri': {
     title: 'REST - Yoga',
-    focus: 'Mobility & Recovery Ahead of Weekend Block',
+    focus: 'Active Recovery & Mobility',
     fuelType: 'No-Starch Day',
     badgeType: 'badge-gray',
     exercises: [
-      { id: 'hx_f_rest', name: 'Rest', description: 'Rest full day', type: 'RECOVERY', sets: [{ defaultWeight: 'Rest', defaultReps: 'Full Day' }] },
-      { id: 'hx_f_yoga', name: 'Yoga / Stretching', description: 'Active recovery and mobility', type: 'SKILL / DRILL', sets: [{ defaultWeight: '30 mins', defaultReps: 'Routine' }] }
+      { id: 'hx_f1', name: 'Rest', description: 'Rest full day prior to weekend threshold & heavy sleds', type: 'RECOVERY', sets: [{ defaultWeight: 'Rest', defaultReps: 'Full Day' }] },
+      { id: 'hx_f2', name: 'Yoga / Mobility Flow', description: 'Posterior chain & shoulder decompression', type: 'SKILL / DRILL', sets: [{ defaultWeight: '30 mins', defaultReps: 'Routine' }] }
     ]
   },
   'Sat': {
     title: 'Threshold 1 km Intervals & Upper Body',
-    focus: '1km Threshold Repeats & Upper Hypertrophy',
+    focus: '13.8 - 14.2 km/h Repeats & Upper Strength',
     fuelType: 'Starch Day',
     badgeType: 'badge-purple',
     exercises: [
-      { id: 'hx_sa1', name: 'Threshold 1 km Intervals', description: 'Target 13.8 - 14.2 km/h with controlled 60–90s rest', type: 'ENGINE / AEROBIC', sets: buildSets('1km', 5, '13.8 - 14.2 km/h') },
-      { id: 'w1', name: 'Bench Press', type: 'STRENGTH SETS', sets: buildSets(5, 2, '105') },
+      { id: 'hx_sa1', name: 'Threshold 1 km Intervals', description: '6–8 x 1km @ 13.8 - 14.2 km/h (60–90s rest)', type: 'ENGINE / AEROBIC', sets: [{ defaultWeight: '13.8 - 14.2 km/h', defaultReps: '6-8 x 1km', wide: true }] },
+      { id: 'hx_sa2', name: 'Bench Press', type: 'STRENGTH SETS', sets: buildSets(5, 2, '105') },
       { id: 'hx_sa3', name: 'Weighted Pull Ups', type: 'STRENGTH SETS', sets: buildSets(7, 2, '25') },
-      { id: 'w3', name: 'Military Press', type: 'STRENGTH SETS', sets: buildSets(6, 2, '62.5') },
+      { id: 'hx_sa4', name: 'Military Press', type: 'STRENGTH SETS', sets: buildSets(6, 2, '62.5') },
       { id: 'hx_sa5', name: 'Weighted Dips', type: 'STRENGTH SETS', sets: buildSets(6, 2, '20') }
     ]
   },
   'Sun': {
     title: 'Heavy Lower Body, Sleds & Farmer Carry',
-    focus: 'Max Lower Strength & Race-Weight Sleds/Carries',
+    focus: 'Squats, RDLs, 152kg Push, 103kg Pull & 200m Carry',
     fuelType: 'Starch Day',
     badgeType: 'badge-purple',
     exercises: [
-      { id: 'su1', name: 'Back Squat', type: 'STRENGTH SETS', sets: buildSets(3, 2, '110') },
-      { id: 'su2', name: 'RDLs', type: 'STRENGTH SETS', sets: buildSets(6, 2, '120') },
-      { id: 'hx_su3_push', name: 'Sled Push', type: 'ENGINE / AEROBIC', sets: buildSets('25m', 3, '152kg') },
-      { id: 'hx_su3_pull', name: 'Sled Pull', type: 'ENGINE / AEROBIC', sets: buildSets('25m', 3, '103kg') },
-      { id: 'hx_su4', name: 'Farmer Carry', type: 'STRENGTH SETS', sets: buildSets('200m', 1, '2x24') },
-      { id: 'hx_su5', name: 'Sandbag Lunges', type: 'STRENGTH SETS', sets: [{ defaultWeight: '30', defaultReps: '6 lengths' }] }
+      { id: 'hx_su1', name: 'Back Squat', type: 'STRENGTH SETS', sets: buildSets(3, 2, '110') },
+      { id: 'hx_su2', name: 'RDLs', type: 'STRENGTH SETS', sets: buildSets(6, 2, '120') },
+      { id: 'hx_su3', name: 'Sled Push', description: 'Heavy competition drive @ 152kg', type: 'HYROX ENGINE', sets: buildSets('25m', 3, '152') },
+      { id: 'hx_su4', name: 'Sled Pull', description: 'Hand-over-hand & hip drive @ 103kg', type: 'HYROX ENGINE', sets: buildSets('25m', 3, '103') },
+      { id: 'hx_su5', name: 'Farmer Carry', description: '200m continuous grip & core endurance', type: 'HYROX ENGINE', sets: buildSets('200m', 1, '2x24') }
     ]
   }
 };
 
 /* ========================================================
-   CALIBRATED NUTRITION SCHEDULES (STANDARD & HYROX)
+   CALIBRATED NUTRITION SCHEDULES (STANDARD & HYROX 4:3)
    ======================================================== */
 var DEFAULT_MEAL_SCHEDULE = {
   'Mon': [
@@ -1258,7 +1240,7 @@ var DEFAULT_MEAL_SCHEDULE = {
     { time: '08:00', name: 'Grapes, 2x Sourdough & 1x Date', note: '100g Red Grapes, 2x Jordans Sourdough (+Honey) & 1 Healthy Supplies Date', cals: 336, protein: 8 },
     { time: '11:00', name: 'Overnight Oats', note: 'Lidl Rolled Oats (75g), 150g Milbona 0%, 15g Chia Seeds, 25g Whole Almonds & 1.5 Scoops Applied Nutrition ISO-XP', cals: 780, protein: 70 },
     { time: '14:30', name: '4 Eggs, Turkey Mince, 2x Sourdough & 1x Date', note: '4x Eggs, 100g Turkey Mince, 2x Sourdough & 1 Healthy Supplies Date • Cook in 1 Cal Spray', cals: 686, protein: 56 },
-    { time: '19:00', name: '3x Chicken Thighs, 200g Fries & Spicy Mayo', note: '3x Lidl Thighs, 200g Air-Fried Fries, 2 tbsp Hellmann\'s Spicy Mayo & Salad • Cook in 1 Cal Spray', cals: 875, protein: 70 }
+    { time: '19:00', name: '3x Chicken Thighs, 200g Fries & Spicy Mayo', note: "3x Lidl Thighs, 200g Air-Fried Fries, 2 tbsp Hellmann's Spicy Mayo & Salad • Cook in 1 Cal Spray", cals: 875, protein: 70 }
   ],
   'Sun': [
     { time: '07:15', name: 'Pre-Squat Hydration & Electrolytes', note: '500ml Water + Bulk Electrolytes', cals: 0, protein: 0 },
@@ -1269,142 +1251,133 @@ var DEFAULT_MEAL_SCHEDULE = {
   ]
 };
 
-/* HYROX BLOCK MEAL SCHEDULE (4 STARCH : 3 NO-STARCH DEFICIT) */
+/* HYROX BLOCK MEAL SCHEDULE (4 STARCH : 3 NO-STARCH DEFICIT — SHAKE-FREE) */
 var HYROX_DEFAULT_MEAL_SCHEDULE = {
   'Mon': [
-    { time: '11:30', name: '4 Eggs (Post-Fasted Zone 2 Run)', note: '4x Lidl Large Eggs • Cook in 1 Cal Spray', cals: 300, protein: 26 },
-    { time: '13:30', name: 'Protein Shake #1 (Water)', note: '1 Scoop Applied Nutrition ISO-XP mixed with Water', cals: 115, protein: 25 },
-    { time: '15:00', name: 'Greek Yogurt (200g) & Almonds', note: '200g Lidl Milbona 0% Greek Yogurt & Tightened Portion Whole Almonds (25g)', cals: 265, protein: 26 },
-    { time: '16:00', name: 'Protein Shake #2 (Water)', note: '1 Scoop Applied Nutrition ISO-XP mixed with Water', cals: 115, protein: 25 },
-    { time: '19:00', name: 'Chicken Thighs & Veg', note: '3x Lidl Skinless Chicken Thighs & Fresh Veg • Cook in 1 Cal Spray', cals: 480, protein: 68 }
+    { time: '11:30', name: '4 Eggs (1-cal spray) & 3 Chicken Sausages', note: '4x Lidl Large Eggs & 3x Lidl Chicken Sausages cooked in 1-cal spray (Post-Fasted Zone 2 Run)', cals: 535, protein: 52 },
+    { time: '15:00', name: 'Greek Yogurt (200g) & Almonds', note: 'Lidl Milbona 0% Greek Yogurt (200g) & tightened portion of Whole Almonds (25g)', cals: 265, protein: 25 },
+    { time: '19:00', name: 'Chicken Thighs & Veg', note: '3x Lidl Skinless & Boneless Chicken Thighs & Greens cooked in 1-cal spray', cals: 540, protein: 66 }
   ],
   'Tue': [
-    { time: '08:30', name: '5 Eggs & Chicken Sausages', note: '5x Lidl Large Eggs & 3x Lidl Chicken Sausages • Cook in 1 Cal Spray', cals: 560, protein: 60 },
-    { time: '12:00', name: 'Protein Shake #1 (Water)', note: '1 Scoop Applied Nutrition ISO-XP mixed with Water', cals: 115, protein: 25 },
-    { time: '13:30', name: 'Greek Yogurt (200g) & Almonds', note: '200g Lidl Milbona 0% Greek Yogurt & Tightened Portion Whole Almonds (25g)', cals: 265, protein: 26 },
-    { time: '16:00', name: 'Protein Shake #2 (Water)', note: '1 Scoop Applied Nutrition ISO-XP mixed with Water', cals: 115, protein: 25 },
-    { time: '19:00', name: 'Chicken Thighs & Veg', note: '3x Lidl Skinless Chicken Thighs & Fresh Veg • Cook in 1 Cal Spray', cals: 480, protein: 68 }
+    { time: '08:30', name: '4 Eggs (1-cal spray) & 3 Chicken Sausages', note: '4x Lidl Large Eggs & 3x Lidl Chicken Sausages cooked in 1-cal spray', cals: 535, protein: 52 },
+    { time: '13:30', name: 'Greek Yogurt (200g) & Almonds', note: 'Lidl Milbona 0% Greek Yogurt (200g) & tightened portion of Whole Almonds (25g)', cals: 265, protein: 25 },
+    { time: '19:00', name: 'Chicken Thighs & Veg', note: '3x Lidl Skinless & Boneless Chicken Thighs & Greens cooked in 1-cal spray', cals: 540, protein: 66 }
   ],
   'Wed': [
-    { time: '10:30', name: '2x Sourdough & 5 Eggs', note: '2x Jordans Sourdough & 5x Lidl Large Eggs • Cook in 1 Cal Spray', cals: 595, protein: 41 },
-    { time: '13:00', name: 'Protein Shake #1 (Water)', note: '1 Scoop Applied Nutrition ISO-XP mixed with Water', cals: 115, protein: 25 },
-    { time: '16:00', name: '75g Oats & Grapes (Pre-Football)', note: '75g Lidl Rolled Oats (made with water) & 100g Red Seedless Grapes', cals: 350, protein: 10 },
-    { time: 'Post-Game', name: '3 Chicken Thighs, Veg, 60g Rice & Shake #2', note: '3x Lidl Chicken Thighs, Fresh Veg, 60g (Dry) Basmati Rice & Protein Shake #2 (Water)', cals: 810, protein: 98 }
+    { time: '10:30', name: '2x Sourdough & 5 Eggs (1-cal spray)', note: '2x Slices Jordans Sourdough & 5x Lidl Large Eggs cooked in 1-cal spray', cals: 590, protein: 40 },
+    { time: '16:00', name: '75g Oats & Grapes (Pre-Football)', note: '75g Lidl Rolled Oats & 100g Red Seedless Grapes for pre-match glycogen', cals: 355, protein: 10 },
+    { time: '20:45', name: '3 Chicken Thighs & Veg + 60g (Dry) Rice', note: '3x Lidl Chicken Thighs, Greens & 60g (Dry Weight) Basmati Rice', cals: 755, protein: 70 }
   ],
   'Thu': [
-    { time: '07:45', name: 'Grapes (Pre-Workout)', note: '100g Red Seedless Grapes • Shift to 30 mins pre-session if training afternoon/evening', cals: 70, protein: 1 },
-    { time: '09:00', name: '2x Sourdough, 4 Eggs & Shake #1 (Water)', note: '2x Jordans Sourdough, 4x Lidl Large Eggs (1 Cal Spray) & Protein Shake #1 (Water)', cals: 635, protein: 59 },
-    { time: '14:00', name: 'Greek Yogurt (200g) & Almonds', note: '200g Lidl Milbona 0% Greek Yogurt & Tightened Portion Whole Almonds (25g)', cals: 265, protein: 26 },
-    { time: '16:00', name: 'Protein Shake #2 (Water)', note: '1 Scoop Applied Nutrition ISO-XP mixed with Water', cals: 115, protein: 25 },
-    { time: '19:00', name: 'Chicken Thighs, 2% Turkey Mince, Veg & 60g Rice', note: '2x Lidl Chicken Thighs, 125g 2% Turkey Mince, Fresh Veg & 60g (Dry) Basmati Rice • 1 Cal Spray', cals: 750, protein: 80 }
+    { time: '07:45', name: 'Grapes (Pre-Workout)', note: '100g Red Seedless Grapes (shift to 30 mins pre-session if training afternoon/evening)', cals: 70, protein: 1 },
+    { time: '09:00', name: '2x Sourdough & 4 Eggs (1-cal spray)', note: '2x Slices Jordans Sourdough & 4x Lidl Large Eggs cooked in 1-cal spray', cals: 510, protein: 34 },
+    { time: '14:00', name: 'Greek Yogurt (200g) & Almonds', note: 'Lidl Milbona 0% Greek Yogurt (200g) & tightened portion of Whole Almonds (25g)', cals: 265, protein: 25 },
+    { time: '19:00', name: 'Chicken Thighs, 2% Turkey Mince, Veg + 60g (Dry) Rice', note: '2x Lidl Chicken Thighs, 125g 2% Lean Turkey Mince, Greens & 60g (Dry) Basmati Rice', cals: 760, protein: 74 }
   ],
   'Fri': [
-    { time: '08:30', name: '5 Eggs & Chicken Sausages', note: '5x Lidl Large Eggs & 3x Lidl Chicken Sausages • Cook in 1 Cal Spray', cals: 560, protein: 60 },
-    { time: '12:00', name: 'Protein Shake #1 (Water)', note: '1 Scoop Applied Nutrition ISO-XP mixed with Water', cals: 115, protein: 25 },
-    { time: '13:30', name: 'Greek Yogurt (200g) & Almonds', note: '200g Lidl Milbona 0% Greek Yogurt & Tightened Portion Whole Almonds (25g)', cals: 265, protein: 26 },
-    { time: '16:00', name: 'Protein Shake #2 (Water)', note: '1 Scoop Applied Nutrition ISO-XP mixed with Water', cals: 115, protein: 25 },
-    { time: '19:00', name: 'Chicken Thighs & Veg', note: '3x Lidl Skinless Chicken Thighs & Fresh Veg • Cook in 1 Cal Spray', cals: 480, protein: 68 }
+    { time: '08:30', name: '4 Eggs (1-cal spray) & 3 Chicken Sausages', note: '4x Lidl Large Eggs & 3x Lidl Chicken Sausages cooked in 1-cal spray', cals: 535, protein: 52 },
+    { time: '13:30', name: 'Greek Yogurt (200g) & Almonds', note: 'Lidl Milbona 0% Greek Yogurt (200g) & tightened portion of Whole Almonds (25g)', cals: 265, protein: 25 },
+    { time: '19:00', name: 'Chicken Thighs & Veg', note: '3x Lidl Skinless & Boneless Chicken Thighs & Greens cooked in 1-cal spray', cals: 540, protein: 66 }
   ],
   'Sat': [
-    { time: '08:00', name: 'Grapes & 2x Sourdough (Pre-Workout)', note: '100g Red Seedless Grapes & 2x Jordans Sourdough', cals: 290, protein: 9 },
-    { time: '11:00', name: '75g Oats', note: '75g Lidl Rolled Oats (made with water + cinnamon)', cals: 280, protein: 9 },
-    { time: '14:00', name: '4 Eggs, 2% Turkey Mince & Shake #1 (Water)', note: '4x Lidl Large Eggs (1 Cal Spray), 125g 2% Turkey Mince & Protein Shake #1 (Water)', cals: 630, protein: 81 },
-    { time: '16:30', name: 'Protein Shake #2 (Water)', note: '1 Scoop Applied Nutrition ISO-XP mixed with Water', cals: 115, protein: 25 },
-    { time: '19:00', name: 'Chicken Thighs, Veg & 60g Rice (or Oven Potatoes)', note: '3x Lidl Chicken Thighs, Fresh Veg & 60g (Dry) Basmati Rice (or 1-Cal Spray Oven Potatoes)', cals: 695, protein: 73 }
+    { time: '08:00', name: 'Grapes & 2x Sourdough (Pre-Workout)', note: '100g Red Seedless Grapes & 2x Slices Jordans Sourdough prior to 1km threshold intervals', cals: 290, protein: 8 },
+    { time: '11:00', name: '75g Oats', note: '75g Lidl Rolled Oats post-threshold reload', cals: 285, protein: 9 },
+    { time: '14:00', name: '4 Eggs (1-cal spray) & 2% Turkey Mince', note: '4x Lidl Large Eggs & 125g 2% Lean Turkey Mince cooked in 1-cal spray', cals: 460, protein: 54 },
+    { time: '19:00', name: 'Chicken Thighs, Veg & 60g (Dry) Rice', note: '3x Lidl Chicken Thighs, Greens & 60g (Dry) Basmati Rice (or 1-cal spray oven potatoes)', cals: 755, protein: 70 }
   ],
   'Sun': [
-    { time: '08:00', name: 'Grapes (Pre-Workout)', note: '100g Red Seedless Grapes', cals: 70, protein: 1 },
-    { time: '10:30', name: '2x Sourdough, 4 Eggs, Sausages & Shake #1', note: '2x Jordans Sourdough, 4x Lidl Large Eggs (1 Cal Spray), 2x Chicken Sausages & Protein Shake #1 (Water)', cals: 845, protein: 79 },
-    { time: '13:00', name: '50g Oats', note: '50g Lidl Rolled Oats (made with water + cinnamon)', cals: 185, protein: 6 },
-    { time: '16:00', name: 'Greek Yogurt (200g), Almonds & Shake #2', note: '200g Lidl Milbona 0% Greek Yogurt, Tightened Almonds (25g) & Protein Shake #2 (Water)', cals: 380, protein: 51 },
-    { time: '19:00', name: 'Chicken, 60g Rice & Veg', note: '3x Lidl Chicken Thighs, 60g (Dry) Basmati Rice & Fresh Veg • Cook in 1 Cal Spray', cals: 695, protein: 73 }
+    { time: '08:00', name: 'Grapes (Pre-Workout)', note: '100g Red Seedless Grapes prior to heavy lower body, sleds & farmer carry', cals: 70, protein: 1 },
+    { time: '10:30', name: '2x Sourdough, 4 Eggs (1-cal spray) & Chicken Sausages', note: '2x Slices Jordans Sourdough, 4x Eggs & 2x Lidl Chicken Sausages', cals: 690, protein: 54 },
+    { time: '13:00', name: '50g Oats', note: '50g Lidl Rolled Oats midday glycogen top-up', cals: 190, protein: 6 },
+    { time: '16:00', name: 'Greek Yogurt (200g) & Almonds', note: 'Lidl Milbona 0% Greek Yogurt (200g) & tightened portion of Whole Almonds (25g)', cals: 265, protein: 25 },
+    { time: '19:00', name: 'Chicken, 60g (Dry) Rice & Veg', note: '3x Lidl Chicken Thighs, 60g (Dry) Basmati Rice & Greens', cals: 755, protein: 70 }
   ]
 };
 
 /* ========================================================
-   WEEKLY GROCERY DATA SCHEMA (STANDARD & HYROX)
+   WEEKLY GROCERY DATA SCHEMAS
    ======================================================== */
 var GROCERY_CATEGORIES = [
   {
-    title: "1. Lidl: Fresh Meat & Eggs",
+    title: '1. Lidl: Fresh Meat & Eggs',
     items: [
-      { id: "g_eggs", name: "Lidl Large Free Range Eggs", qty: "30 eggs (3x cartons of 10 or 12)", note: "Mon (4), Tue (5), Wed (4), Thu (4), Fri (5), Sat (4), Sun (4)" },
-      { id: "g_sausages", name: "Lidl Chicken Sausages", qty: "16 sausages (3x packs)", note: "2/day on Mon, Wed, Thu, Sun + 4/day on Tue, Fri" },
-      { id: "g_thighs", name: "Lidl Skinless & Boneless Chicken Thighs", qty: "19 thighs (3–4 packs)", note: "3 thighs on Mon, Tue, Wed, Fri, Sat + 2 thighs on Thu, Sun" },
-      { id: "g_turkey", name: "Lidl 2% Lean Turkey Mince", qty: "750g (2x 500g packs)", note: "125g on Mon, Tue, Thu, Fri, Sun + 100g on Sat" }
+      { id: 'g_eggs', name: 'Lidl Large Free Range Eggs', qty: '30 eggs (3x cartons of 10 or 12)', note: 'Mon (4), Tue (5), Wed (4), Thu (4), Fri (5), Sat (4), Sun (4)' },
+      { id: 'g_sausages', name: 'Lidl Chicken Sausages', qty: '16 sausages (3x packs)', note: '2/day on Mon, Wed, Thu, Sun + 4/day on Tue, Fri' },
+      { id: 'g_thighs', name: 'Lidl Skinless & Boneless Chicken Thighs', qty: '19 thighs (3–4 packs)', note: '3 thighs on Mon, Tue, Wed, Fri, Sat + 2 thighs on Thu, Sun' },
+      { id: 'g_turkey', name: 'Lidl 2% Lean Turkey Mince', qty: '750g (2x 500g packs)', note: '125g on Mon, Tue, Thu, Fri, Sun + 100g on Sat' }
     ]
   },
   {
-    title: "2. Lidl: Dairy & Refrigerated",
+    title: '2. Lidl: Dairy & Refrigerated',
     items: [
-      { id: "g_yogurt", name: "Lidl Milbona 0% Greek Yogurt", qty: "3 to 4 tubs (500g each) (~1.6kg needed)", note: "250g cap on Mon, Tue, Thu, Fri, Sun + 150g on Wed, Sat" },
-      { id: "g_avocado", name: "Medium Ripe Avocados", qty: "2 avocados", note: "½ avocado on Tue & Fri mornings" }
+      { id: 'g_yogurt', name: 'Lidl Milbona 0% Greek Yogurt', qty: '3 to 4 tubs (500g each) (~1.6kg needed)', note: '250g cap on Mon, Tue, Thu, Fri, Sun + 150g on Wed, Sat' },
+      { id: 'g_avocado', name: 'Medium Ripe Avocados', qty: '2 avocados', note: '½ avocado on Tue & Fri mornings' }
     ]
   },
   {
-    title: "3.a. Lidl: Starches & Pantry Staples",
+    title: '3.a. Lidl: Starches & Pantry Staples',
     items: [
-      { id: "g_oats", name: "Lidl Rolled Oats", qty: "1 bag (1kg)", note: "250g used across Wed, Thu, Sat, Sun" },
-      { id: "g_rice", name: "Lidl Basmati Rice", qty: "1 bag (1kg)", note: "265g dry weight used across Wed, Thu, Sun" },
-      { id: "g_fries", name: "Lidl Frozen Homestyle Fries / Chips", qty: "1 bag", note: "200g for Saturday reload" },
-      { id: "g_almonds", name: "Whole Raw Almonds", qty: "2 bags (200g each)", note: "220g used across the week" },
-      { id: "g_chia", name: "Chia Seeds", qty: "1 pouch", note: "For Wednesday & Saturday oats" },
-      { id: "g_honey", name: "Pure Honey", qty: "1 bottle/jar", note: "Drizzles for morning sourdough" },
-      { id: "g_mayo", name: "Hellmann's Real Spicy Mayo", qty: "1 bottle", note: "2 tbsp for Saturday dinner" },
-      { id: "g_spray", name: "1 Cal Cooking Spray", qty: "1 bottle", note: "Used for all pan-cooked eggs and meats" },
-      { id: "g_oil", name: "Extra Virgin Olive Oil", qty: "1 bottle", note: "15ml raw drizzle on Mon, Tue, Fri dinners" },
-      { id: "g_milk", name: "Unsweetened Almond Milk", qty: "2 cartons (1L each)", note: "250ml/day for daily shake" }
+      { id: 'g_oats', name: 'Lidl Rolled Oats', qty: '1 bag (1kg)', note: '250g used across Wed, Thu, Sat, Sun' },
+      { id: 'g_rice', name: 'Lidl Basmati Rice', qty: '1 bag (1kg)', note: '265g dry weight used across Wed, Thu, Sun' },
+      { id: 'g_fries', name: 'Lidl Frozen Homestyle Fries / Chips', qty: '1 bag', note: '200g for Saturday reload' },
+      { id: 'g_almonds', name: 'Whole Raw Almonds', qty: '2 bags (200g each)', note: '220g used across the week' },
+      { id: 'g_chia', name: 'Chia Seeds', qty: '1 pouch', note: 'For Wednesday & Saturday oats' },
+      { id: 'g_honey', name: 'Pure Honey', qty: '1 bottle/jar', note: 'Drizzles for morning sourdough' },
+      { id: 'g_mayo', name: "Hellmann's Real Spicy Mayo", qty: '1 bottle', note: '2 tbsp for Saturday dinner' },
+      { id: 'g_spray', name: '1 Cal Cooking Spray', qty: '1 bottle', note: 'Used for all pan-cooked eggs and meats' },
+      { id: 'g_oil', name: 'Extra Virgin Olive Oil', qty: '1 bottle', note: '15ml raw drizzle on Mon, Tue, Fri dinners' },
+      { id: 'g_milk', name: 'Unsweetened Almond Milk', qty: '2 cartons (1L each)', note: '250ml/day for daily shake' }
     ]
   },
   {
-    title: "3.b. Tesco: Starches & Pantry Staples",
+    title: '3.b. Tesco: Starches & Pantry Staples',
     items: [
-      { id: "g_bread", name: "Jordans Sourdough Bread", qty: "2 loaves (16 slices needed across the week)", note: "Toast with honey for morning carb reloading" }
+      { id: 'g_bread', name: 'Jordans Sourdough Bread', qty: '2 loaves (16 slices needed across the week)', note: 'Toast with honey for morning carb reloading' }
     ]
   },
   {
-    title: "4. Lidl: Fresh Greens & Fruit",
+    title: '4. Lidl: Fresh Greens & Fruit',
     items: [
-      { id: "g_greens", name: "Fresh Greens / Broccoli / Tenderstem", qty: "5 to 6 large bags", note: "Evening dinners & side salads" },
-      { id: "g_grapes", name: "Red Seedless Grapes", qty: "1 large punnet (500g)", note: "100g pre-workout primer on Wed, Thu, Sat, Sun" },
-      { id: "g_strawberries", name: "Fresh Strawberries", qty: "1–2 punnets (400g–800g)", note: "Low-calorie topping for Milbona yogurt bowls or sourdough" },
-      { id: "g_cherries", name: "Fresh Cherries", qty: "1 punnet (300g–400g)", note: "Muscular recovery; 1:1 substitute for grape portions" }
+      { id: 'g_greens', name: 'Fresh Greens / Broccoli / Tenderstem', qty: '5 to 6 large bags', note: 'Evening dinners & side salads' },
+      { id: 'g_grapes', name: 'Red Seedless Grapes', qty: '1 large punnet (500g)', note: '100g pre-workout primer on Wed, Thu, Sat, Sun' },
+      { id: 'g_strawberries', name: 'Fresh Strawberries', qty: '1–2 punnets (400g–800g)', note: 'Low-calorie topping for Milbona yogurt bowls or sourdough' },
+      { id: 'g_cherries', name: 'Fresh Cherries', qty: '1 punnet (300g–400g)', note: 'Muscular recovery; 1:1 substitute for grape portions' }
     ]
   }
 ];
 
 var HYROX_GROCERY_CATEGORIES = [
   {
-    title: "1. Lidl: Fresh Meat & Eggs (4:3 Deficit)",
+    title: '1. Lidl: Fresh Meat & Eggs (4:3 Deficit)',
     items: [
-      { id: "hxg_eggs", name: "Lidl Large Free Range Eggs", qty: "31 eggs (3x cartons of 10 or 12)", note: "Mon (4), Tue (5), Wed (5), Thu (4), Fri (5), Sat (4), Sun (4)" },
-      { id: "hxg_sausages", name: "Lidl Chicken Sausages", qty: "8 sausages (1–2x packs)", note: "Tue (3), Fri (3), Sun (2)" },
-      { id: "hxg_thighs", name: "Lidl Skinless & Boneless Chicken Thighs", qty: "20 thighs (4x packs)", note: "3 thighs on Mon, Tue, Wed, Fri, Sat, Sun + 2 thighs on Thu" },
-      { id: "hxg_turkey", name: "Lidl 2% Lean Turkey Mince", qty: "250g (1x 500g pack)", note: "125g on Thu dinner & 125g on Sat lunch" }
+      { id: 'hxg_eggs', name: 'Lidl Large Free Range Eggs', qty: '29 eggs (3x cartons of 10 or 12)', note: 'Mon (4), Tue (4), Wed (5), Thu (4), Fri (4), Sat (4), Sun (4)' },
+      { id: 'hxg_sausages', name: 'Lidl Chicken Sausages', qty: '11 sausages (2x packs)', note: 'Mon (3), Tue (3), Fri (3), Sun (2)' },
+      { id: 'hxg_thighs', name: 'Lidl Skinless & Boneless Chicken Thighs', qty: '20 thighs (4x packs)', note: '3 thighs on Mon, Tue, Wed, Fri, Sat, Sun + 2 thighs on Thu' },
+      { id: 'hxg_turkey', name: 'Lidl 2% Lean Turkey Mince', qty: '250g (1x 500g pack)', note: '125g on Thu dinner & 125g on Sat lunch' }
     ]
   },
   {
-    title: "2. Lidl: Dairy & Protein Supplements",
+    title: '2. Lidl: Dairy & Tightened Fats',
     items: [
-      { id: "hxg_yogurt", name: "Lidl Milbona 0% Greek Yogurt", qty: "2 tubs (500g each) (1.0kg total)", note: "200g on Mon, Tue, Thu, Fri, Sun" },
-      { id: "hxg_whey", name: "Applied Nutrition ISO-XP Whey", qty: "14 scoops across week (2/day)", note: "Shakes #1 & #2 mixed with cold water (no almond milk)" }
+      { id: 'hxg_yogurt', name: 'Lidl Milbona 0% Greek Yogurt', qty: '2 tubs (500g each) (1.0kg total)', note: '200g tightened cap on Mon, Tue, Thu, Fri, Sun' },
+      { id: 'hxg_almonds', name: 'Whole Raw Almonds', qty: '1 bag (200g)', note: '25g tightened portion on Mon, Tue, Thu, Fri, Sun (125g total)' }
     ]
   },
   {
-    title: "3. Starches & Pantry Staples (4 Starch Days)",
+    title: '3. Starches & Pantry (4 Starch Days)',
     items: [
-      { id: "hxg_oats", name: "Lidl Rolled Oats", qty: "1 bag (200g needed)", note: "75g on Wed & Sat + 50g on Sun (made with water)" },
-      { id: "hxg_rice", name: "Lidl Basmati Rice", qty: "1 bag (240g dry needed)", note: "60g dry on Wed, Thu, Sat, Sun dinners" },
-      { id: "hxg_bread", name: "Jordans Sourdough Bread (Tesco)", qty: "1 loaf (8 slices needed)", note: "2 slices on Wed, Thu, Sat, Sun" },
-      { id: "hxg_almonds", name: "Whole Raw Almonds", qty: "1 bag (125g needed)", note: "Tightened 25g portion on Mon, Tue, Thu, Fri, Sun" },
-      { id: "hxg_spray", name: "1 Cal Cooking Spray", qty: "1 bottle", note: "All eggs, meats & optional Sat oven potatoes" }
+      { id: 'hxg_bread', name: 'Jordans Sourdough Bread (Tesco)', qty: '1 loaf (8 slices total)', note: '2 slices each on Wed, Thu, Sat, Sun' },
+      { id: 'hxg_oats', name: 'Lidl Rolled Oats', qty: '1 bag (1kg)', note: '75g on Wed & Sat + 50g on Sun (200g total)' },
+      { id: 'hxg_rice', name: 'Lidl Basmati Rice (or Oven Potatoes)', qty: '1 bag (1kg)', note: '60g dry weight on Wed, Thu, Sat, Sun dinners (240g total)' },
+      { id: 'hxg_spray', name: '1 Cal Cooking Spray', qty: '1 bottle', note: 'Used for all eggs, sausages, thighs & turkey mince' }
     ]
   },
   {
-    title: "4. Lidl: Fresh Greens & Fruit",
+    title: '4. Lidl: Fresh Greens, Fruit & Supplements',
     items: [
-      { id: "hxg_greens", name: "Fresh Greens / Broccoli / Tenderstem", qty: "5 to 6 bags", note: "Daily evening dinners across all 7 days" },
-      { id: "hxg_grapes", name: "Red Seedless Grapes", qty: "1 large punnet (400g–500g)", note: "100g pre-workout on Wed, Thu, Sat, Sun" }
+      { id: 'hxg_greens', name: 'Fresh Greens / Broccoli / Tenderstem', qty: '6 to 7 large bags', note: 'Daily evening dinner vegetable volume across all 7 days' },
+      { id: 'hxg_grapes', name: 'Red Seedless Grapes', qty: '1 punnet (500g)', note: '100g pre-workout primer on Wed, Thu, Sat, Sun (400g total)' },
+      { id: 'hxg_whey', name: 'Applied Nutrition ISO-XP Whey', qty: '1 tub (14 scoops / week)', note: 'Use the manual +1 Shake counter (130 kcal / 25g pro) with water' }
     ]
   }
 ];
@@ -1419,10 +1392,14 @@ var appState = {
   version: STORAGE_VERSION,
   mode: 'standard',
   lastWeekKey: '',
-  dayMapping: getDefaultDayMapping(),
-  hyroxDayMapping: getDefaultDayMapping(),
-  mealSchedule: JSON.parse(JSON.stringify(DEFAULT_MEAL_SCHEDULE)),
-  hyroxMealSchedule: JSON.parse(JSON.stringify(HYROX_DEFAULT_MEAL_SCHEDULE)),
+  dayMapping: {
+    standard: getDefaultDayMapping(),
+    hyrox: getDefaultDayMapping()
+  },
+  mealSchedule: {
+    standard: JSON.parse(JSON.stringify(DEFAULT_MEAL_SCHEDULE)),
+    hyrox: JSON.parse(JSON.stringify(HYROX_DEFAULT_MEAL_SCHEDULE))
+  },
   currentWeight: null,
   weightLogs: [],
   sentiments: [],
@@ -1433,43 +1410,126 @@ var appState = {
   groceryChecks: {}
 };
 
+function getActiveWorkoutSchedule(modeOverride) {
+  var m = modeOverride || appState.mode || 'standard';
+  return m === 'hyrox' ? HYROX_WORKOUT_SCHEDULE : WORKOUT_SCHEDULE;
+}
+
+function getActiveDefaultMealSchedule(modeOverride) {
+  var m = modeOverride || appState.mode || 'standard';
+  return m === 'hyrox' ? HYROX_DEFAULT_MEAL_SCHEDULE : DEFAULT_MEAL_SCHEDULE;
+}
+
+function getActiveMealScheduleObj(modeOverride) {
+  var m = modeOverride || appState.mode || 'standard';
+  if (!appState.mealSchedule || !appState.mealSchedule.standard) {
+    appState.mealSchedule = {
+      standard: JSON.parse(JSON.stringify(DEFAULT_MEAL_SCHEDULE)),
+      hyrox: JSON.parse(JSON.stringify(HYROX_DEFAULT_MEAL_SCHEDULE))
+    };
+  }
+  return appState.mealSchedule[m];
+}
+
+function getActiveMealsForDay(day, modeOverride) {
+  var m = modeOverride || appState.mode || 'standard';
+  var mappedDay = getMappedDay(day, m);
+  var schedObj = getActiveMealScheduleObj(m);
+  var defObj = getActiveDefaultMealSchedule(m);
+  return (schedObj && schedObj[mappedDay]) ? schedObj[mappedDay] : (defObj[mappedDay] || []);
+}
+
+function getActiveGroceryCategories(modeOverride) {
+  var m = modeOverride || appState.mode || 'standard';
+  return m === 'hyrox' ? HYROX_GROCERY_CATEGORIES : GROCERY_CATEGORIES;
+}
+
+function sanitizeHyroxMealSchedule(scheduleObj) {
+  if (!scheduleObj || typeof scheduleObj !== 'object') {
+    return JSON.parse(JSON.stringify(HYROX_DEFAULT_MEAL_SCHEDULE));
+  }
+  var hasLegacyShakeMeal = false;
+  DAYS.forEach(function(d) {
+    var list = scheduleObj[d] || [];
+    for (var i = 0; i < list.length; i++) {
+      if (list[i] && typeof list[i].name === 'string' && list[i].name.toLowerCase().indexOf('protein shake') !== -1) {
+        hasLegacyShakeMeal = true;
+      }
+    }
+  });
+  if (hasLegacyShakeMeal) {
+    return JSON.parse(JSON.stringify(HYROX_DEFAULT_MEAL_SCHEDULE));
+  }
+  ['Mon', 'Tue', 'Fri'].forEach(function(d) {
+    if (scheduleObj[d] && scheduleObj[d][0]) {
+      var firstMealName = scheduleObj[d][0].name || '';
+      if (firstMealName === '4 Eggs (1-cal spray — Post-Fasted Zone 2 Run)' || firstMealName === '5 Eggs (1-cal spray) & Chicken Sausages') {
+        scheduleObj[d][0] = JSON.parse(JSON.stringify(HYROX_DEFAULT_MEAL_SCHEDULE[d][0]));
+      }
+    }
+  });
+  return scheduleObj;
+}
+
 function loadState() {
   try {
     var saved = localStorage.getItem('aesthetic_apex_state');
     if (saved) {
       var parsed = JSON.parse(saved);
       if (parsed && typeof parsed === 'object') {
-        if (parsed.version === STORAGE_VERSION) {
-          appState = Object.assign({}, appState, parsed);
-        } else {
-          if (parsed.mode) appState.mode = parsed.mode;
-          if (parsed.customSets) appState.customSets = parsed.customSets;
-          if (parsed.hyroxBenchmarks) appState.hyroxBenchmarks = parsed.hyroxBenchmarks;
-          if (parsed.currentWeight !== undefined) appState.currentWeight = parsed.currentWeight;
-          if (parsed.weightLogs) appState.weightLogs = parsed.weightLogs;
-          if (parsed.dailyTracking) appState.dailyTracking = parsed.dailyTracking;
-          if (parsed.fatigueData) appState.fatigueData = parsed.fatigueData;
-          if (parsed.sentiments) appState.sentiments = parsed.sentiments;
-          if (parsed.groceryChecks) appState.groceryChecks = parsed.groceryChecks;
-          if (parsed.lastWeekKey) appState.lastWeekKey = parsed.lastWeekKey;
-          if (parsed.dayMapping) appState.dayMapping = parsed.dayMapping;
-          if (parsed.hyroxDayMapping) appState.hyroxDayMapping = parsed.hyroxDayMapping;
-          if (parsed.mealSchedule) appState.mealSchedule = parsed.mealSchedule;
-          if (parsed.hyroxMealSchedule) appState.hyroxMealSchedule = parsed.hyroxMealSchedule;
+        if (parsed.customSets) appState.customSets = parsed.customSets;
+        if (parsed.hyroxBenchmarks) appState.hyroxBenchmarks = parsed.hyroxBenchmarks;
+        if (parsed.currentWeight !== undefined) appState.currentWeight = parsed.currentWeight;
+        if (parsed.weightLogs) appState.weightLogs = parsed.weightLogs;
+        if (parsed.dailyTracking) appState.dailyTracking = parsed.dailyTracking;
+        if (parsed.fatigueData) appState.fatigueData = parsed.fatigueData;
+        if (parsed.sentiments) appState.sentiments = parsed.sentiments;
+        if (parsed.groceryChecks) appState.groceryChecks = parsed.groceryChecks;
+        if (parsed.lastWeekKey) appState.lastWeekKey = parsed.lastWeekKey;
+        if (parsed.mode) appState.mode = parsed.mode;
+
+        if (parsed.dayMapping) {
+          if (parsed.dayMapping.standard && parsed.dayMapping.hyrox) {
+            appState.dayMapping = parsed.dayMapping;
+          } else {
+            appState.dayMapping = {
+              standard: parsed.dayMapping,
+              hyrox: getDefaultDayMapping()
+            };
+          }
+        }
+
+        if (parsed.mealSchedule) {
+          if (parsed.mealSchedule.standard && parsed.mealSchedule.hyrox) {
+            appState.mealSchedule = {
+              standard: parsed.mealSchedule.standard,
+              hyrox: sanitizeHyroxMealSchedule(parsed.mealSchedule.hyrox)
+            };
+          } else {
+            appState.mealSchedule = {
+              standard: parsed.mealSchedule,
+              hyrox: JSON.parse(JSON.stringify(HYROX_DEFAULT_MEAL_SCHEDULE))
+            };
+          }
         }
       }
     }
-  } catch(e) {
+  } catch (e) {
     console.error('State load error:', e);
   }
 
   if (!appState.dailyTracking) appState.dailyTracking = {};
   if (!appState.customSets) appState.customSets = {};
   if (!appState.groceryChecks) appState.groceryChecks = {};
-  if (!appState.dayMapping) appState.dayMapping = getDefaultDayMapping();
-  if (!appState.hyroxDayMapping) appState.hyroxDayMapping = getDefaultDayMapping();
-  if (!appState.mealSchedule) appState.mealSchedule = JSON.parse(JSON.stringify(DEFAULT_MEAL_SCHEDULE));
-  if (!appState.hyroxMealSchedule) appState.hyroxMealSchedule = JSON.parse(JSON.stringify(HYROX_DEFAULT_MEAL_SCHEDULE));
+  if (!appState.dayMapping || !appState.dayMapping.standard) {
+    appState.dayMapping = { standard: getDefaultDayMapping(), hyrox: getDefaultDayMapping() };
+  }
+  if (!appState.mealSchedule || !appState.mealSchedule.standard) {
+    appState.mealSchedule = {
+      standard: JSON.parse(JSON.stringify(DEFAULT_MEAL_SCHEDULE)),
+      hyrox: JSON.parse(JSON.stringify(HYROX_DEFAULT_MEAL_SCHEDULE))
+    };
+  }
   if (!Array.isArray(appState.weightLogs)) appState.weightLogs = [];
   if (!Array.isArray(appState.sentiments)) appState.sentiments = [];
   if (!appState.hyroxBenchmarks) appState.hyroxBenchmarks = {};
@@ -1484,7 +1544,7 @@ function persistState() {
   try {
     appState.version = STORAGE_VERSION;
     localStorage.setItem('aesthetic_apex_state', JSON.stringify(appState));
-  } catch(e) {
+  } catch (e) {
     console.error('Storage persist error:', e);
   }
 }
@@ -1498,10 +1558,14 @@ function checkWeeklyAutoReset() {
     if (appState.lastWeekKey && appState.lastWeekKey !== currentWeekKey) {
       appState.dailyTracking = {};
       appState.groceryChecks = {};
-      appState.dayMapping = getDefaultDayMapping();
-      appState.hyroxDayMapping = getDefaultDayMapping();
-      appState.mealSchedule = JSON.parse(JSON.stringify(DEFAULT_MEAL_SCHEDULE));
-      appState.hyroxMealSchedule = JSON.parse(JSON.stringify(HYROX_DEFAULT_MEAL_SCHEDULE));
+      appState.dayMapping = {
+        standard: getDefaultDayMapping(),
+        hyrox: getDefaultDayMapping()
+      };
+      appState.mealSchedule = {
+        standard: JSON.parse(JSON.stringify(DEFAULT_MEAL_SCHEDULE)),
+        hyrox: JSON.parse(JSON.stringify(HYROX_DEFAULT_MEAL_SCHEDULE))
+      };
       appState.lastWeekKey = currentWeekKey;
       persistState();
     } else if (!appState.lastWeekKey) {
@@ -1526,11 +1590,11 @@ function init() {
     activeDay = dayMap[jsDay] || 'Mon';
 
     renderDaySelector();
+    setProgramMode(appState.mode || 'standard', false);
     updateWeightHeader();
     renderSentimentLog();
     loadFatigueInputs();
-    setProgramMode(appState.mode || 'standard', false);
-  } catch(err) {
+  } catch (err) {
     console.error('Initialization error:', err);
   }
 }
@@ -1544,7 +1608,7 @@ function renderDaySelector() {
     var d = DAYS[i];
     var isToday = getDateForDay(d).isToday;
     var activeClass = (d === activeDay) ? ' active' : '';
-    html += `<button onclick="selectDay('${d}')" id="pill-${d}" class="day-pill${activeClass}">`;
+    html += '<button onclick="selectDay(\'' + d + '\')" id="pill-' + d + '" class="day-pill' + activeClass + '">';
     html += d;
     if (isToday) {
       html += ' <span class="dot"></span>';
@@ -1555,7 +1619,7 @@ function renderDaySelector() {
 }
 
 function selectDay(day) {
-  if (!DAYS.includes(day)) day = 'Mon';
+  if (DAYS.indexOf(day) === -1) day = 'Mon';
   activeDay = day;
 
   var pills = document.querySelectorAll('.day-pill');
@@ -1563,7 +1627,7 @@ function selectDay(day) {
     pills[i].classList.remove('active');
   }
 
-  var activePill = document.getElementById(`pill-${day}`);
+  var activePill = document.getElementById('pill-' + day);
   if (activePill) activePill.classList.add('active');
 
   var dateInfo = getDateForDay(day);
@@ -1574,21 +1638,20 @@ function selectDay(day) {
   if (todayBadge) todayBadge.style.display = dateInfo.isToday ? 'inline-block' : 'none';
 
   var mappedDay = getMappedDay(day);
-  var activeSchedObj = getActiveWorkoutSchedule();
-  var schedule = activeSchedObj[mappedDay] || activeSchedObj['Mon'];
+  var schedMap = getActiveWorkoutSchedule();
+  var schedule = schedMap[mappedDay] || schedMap['Mon'];
   var fuelBadge = document.getElementById('workout-fuel-badge');
   if (fuelBadge) {
     fuelBadge.innerText = schedule.fuelType;
-    fuelBadge.className = `badge ${schedule.badgeType}`;
+    fuelBadge.className = 'badge ' + schedule.badgeType;
   }
 
-  // Visual Swap Badges
   var isSwapped = (mappedDay !== day);
   var wSwapBadge = document.getElementById('workout-swap-badge');
   var nSwapBadge = document.getElementById('nutrition-swap-badge');
   if (wSwapBadge) {
     if (isSwapped) {
-      wSwapBadge.innerText = `⇄ Swapped with ${mappedDay}`;
+      wSwapBadge.innerText = '⇄ Swapped with ' + mappedDay;
       wSwapBadge.classList.remove('hidden');
     } else {
       wSwapBadge.classList.add('hidden');
@@ -1596,7 +1659,7 @@ function selectDay(day) {
   }
   if (nSwapBadge) {
     if (isSwapped) {
-      nSwapBadge.innerText = `⇄ Swapped with ${mappedDay}`;
+      nSwapBadge.innerText = '⇄ Swapped with ' + mappedDay;
       nSwapBadge.classList.remove('hidden');
     } else {
       nSwapBadge.classList.add('hidden');
@@ -1614,11 +1677,11 @@ function selectDay(day) {
 function openSwapModal() {
   var activeLabel = document.getElementById('swap-active-day-label');
   var mappedDay = getMappedDay(activeDay);
-  var activeSchedObj = getActiveWorkoutSchedule();
-  var currentSched = activeSchedObj[mappedDay] || activeSchedObj['Mon'];
-  
+  var schedMap = getActiveWorkoutSchedule();
+  var currentSched = schedMap[mappedDay] || schedMap['Mon'];
+
   if (activeLabel) {
-    activeLabel.innerHTML = `${activeDay} <span style="font-size: 11px; font-weight: 600; color: var(--text-muted);">(${currentSched.title})</span>`;
+    activeLabel.innerHTML = activeDay + ' <span style="font-size: 11px; font-weight: 600; color: var(--text-muted);">(' + currentSched.title + ')</span>';
   }
 
   var selectEl = document.getElementById('swap-future-day-select');
@@ -1636,9 +1699,9 @@ function openSwapModal() {
 
     var futureInfo = getUpcomingDateForDay(activeDay, d);
     var targetMapped = getMappedDay(d);
-    var sched = activeSchedObj[targetMapped] || activeSchedObj['Mon'];
+    var sched = schedMap[targetMapped] || schedMap['Mon'];
 
-    optionsHtml += `<option value="${d}">${futureInfo.formatted} — ${sched.title} (${sched.fuelType})</option>`;
+    optionsHtml += '<option value="' + d + '">' + futureInfo.formatted + ' — ' + sched.title + ' (' + sched.fuelType + ')</option>';
   }
   selectEl.innerHTML = optionsHtml;
 
@@ -1660,15 +1723,14 @@ function updateSwapPreview(targetDay) {
   var futureInfo = getUpcomingDateForDay(activeDay, targetDay);
   var activePlan = getMappedDay(activeDay);
   var targetPlan = getMappedDay(targetDay);
-  var activeSchedObj = getActiveWorkoutSchedule();
+  var schedMap = getActiveWorkoutSchedule();
 
-  var activeSched = activeSchedObj[activePlan] || activeSchedObj['Mon'];
-  var targetSched = activeSchedObj[targetPlan] || activeSchedObj['Mon'];
+  var activeSched = schedMap[activePlan] || schedMap['Mon'];
+  var targetSched = schedMap[targetPlan] || schedMap['Mon'];
 
-  previewBox.innerHTML = `
-    <div><strong>${activeDay} (This Week)</strong> will now run: <span style="font-weight: 800; color: #1D4ED8;">${targetSched.title} (${targetSched.fuelType})</span></div>
-    <div style="margin-top: 4px;"><strong>${futureInfo.formatted}</strong> will run: <span style="font-weight: 800; color: #1D4ED8;">${activeSched.title} (${activeSched.fuelType})</span></div>
-  `;
+  previewBox.innerHTML =
+    '<div><strong>' + activeDay + ' (This Week)</strong> will now run: <span style="font-weight: 800; color: #1D4ED8;">' + targetSched.title + ' (' + targetSched.fuelType + ')</span></div>' +
+    '<div style="margin-top: 4px;"><strong>' + futureInfo.formatted + '</strong> will run: <span style="font-weight: 800; color: #1D4ED8;">' + activeSched.title + ' (' + activeSched.fuelType + ')</span></div>';
 }
 
 function confirmDaySwapFromSelect() {
@@ -1679,64 +1741,47 @@ function confirmDaySwapFromSelect() {
 }
 
 function executeDaySwap(targetDay) {
-  if (!DAYS.includes(targetDay) || targetDay === activeDay) return;
+  if (DAYS.indexOf(targetDay) === -1 || targetDay === activeDay) return;
 
-  var mapping = getActiveDayMappingObj();
-  var planA = mapping[activeDay] || activeDay;
-  var planB = mapping[targetDay] || targetDay;
+  var m = appState.mode || 'standard';
+  if (!appState.dayMapping) {
+    appState.dayMapping = { standard: getDefaultDayMapping(), hyrox: getDefaultDayMapping() };
+  }
+  if (!appState.dayMapping[m]) appState.dayMapping[m] = getDefaultDayMapping();
 
-  mapping[activeDay] = planB;
-  mapping[targetDay] = planA;
+  var planA = appState.dayMapping[m][activeDay] || activeDay;
+  var planB = appState.dayMapping[m][targetDay] || targetDay;
+
+  appState.dayMapping[m][activeDay] = planB;
+  appState.dayMapping[m][targetDay] = planA;
 
   persistState();
   closeSwapModal();
   selectDay(activeDay);
   renderTrendsDashboard();
-  showToast(`Swapped ${activeDay} with ${targetDay}`);
+  showToast('Swapped ' + activeDay + ' with ' + targetDay);
 }
 
 function resetDaySwaps() {
   openConfirmModal(
-    "Reset Swapped Days",
-    "Reset all swapped days back to the weekly schedule for this block?",
+    'Reset Swapped Days',
+    'Reset all swapped days in the active block back to the standard weekly schedule?',
     function() {
-      if (appState.mode === 'hyrox') {
-        appState.hyroxDayMapping = getDefaultDayMapping();
-      } else {
-        appState.dayMapping = getDefaultDayMapping();
-      }
+      var m = appState.mode || 'standard';
+      if (!appState.dayMapping) appState.dayMapping = {};
+      appState.dayMapping[m] = getDefaultDayMapping();
       persistState();
       closeSwapModal();
       selectDay(activeDay);
       renderTrendsDashboard();
-      showToast('Day schedule restored');
+      showToast('Day swaps reset to default');
     }
   );
 }
 
 /* ========================================================
-   MEAL SWAP MODAL & LOGIC (MODE-AWARE)
+   MEAL SWAP MODAL & LOGIC
    ======================================================== */
-function getActiveMealScheduleObj() {
-  if (appState.mode === 'hyrox') {
-    if (!appState.hyroxMealSchedule) {
-      appState.hyroxMealSchedule = JSON.parse(JSON.stringify(HYROX_DEFAULT_MEAL_SCHEDULE));
-    }
-    return appState.hyroxMealSchedule;
-  }
-  if (!appState.mealSchedule) {
-    appState.mealSchedule = JSON.parse(JSON.stringify(DEFAULT_MEAL_SCHEDULE));
-  }
-  return appState.mealSchedule;
-}
-
-function getActiveMealsForDay(day) {
-  var mappedDay = getMappedDay(day);
-  var scheduleObj = getActiveMealScheduleObj();
-  var fallbackObj = (appState.mode === 'hyrox') ? HYROX_DEFAULT_MEAL_SCHEDULE : DEFAULT_MEAL_SCHEDULE;
-  return (scheduleObj && scheduleObj[mappedDay]) ? scheduleObj[mappedDay] : (fallbackObj[mappedDay] || []);
-}
-
 function openMealSwapModal(day, mealIndex) {
   var meals = getActiveMealsForDay(day);
   var source = meals[mealIndex];
@@ -1746,8 +1791,8 @@ function openMealSwapModal(day, mealIndex) {
 
   var titleEl = document.getElementById('meal-swap-source-title');
   var subEl = document.getElementById('meal-swap-source-sub');
-  if (titleEl) titleEl.innerText = `${day} (${source.time}) — ${source.name}`;
-  if (subEl) subEl.innerText = `${source.cals} kcal • ${source.protein}g protein (${source.note})`;
+  if (titleEl) titleEl.innerText = day + ' (' + source.time + ') — ' + source.name;
+  if (subEl) subEl.innerText = source.cals + ' kcal • ' + source.protein + 'g protein (' + source.note + ')';
 
   var daySelect = document.getElementById('meal-swap-target-day-select');
   if (daySelect) {
@@ -1760,7 +1805,7 @@ function openMealSwapModal(day, mealIndex) {
       var d = DAYS[targetIdx];
       if (!firstTargetDay) firstTargetDay = d;
       var fDate = getUpcomingDateForDay(day, d);
-      dayOptions += `<option value="${d}">${fDate.formatted}</option>`;
+      dayOptions += '<option value="' + d + '">' + fDate.formatted + '</option>';
     }
     daySelect.innerHTML = dayOptions;
     onMealSwapTargetDayChanged(firstTargetDay);
@@ -1784,7 +1829,7 @@ function onMealSwapTargetDayChanged(targetDay) {
   var html = '';
   for (var i = 0; i < targetMeals.length; i++) {
     var m = targetMeals[i];
-    html += `<option value="${i}">${m.time} — ${m.name} (${m.cals} kcal • ${m.protein}g pro)</option>`;
+    html += '<option value="' + i + '">' + m.time + ' — ' + m.name + ' (' + m.cals + ' kcal • ' + m.protein + 'g pro)</option>';
   }
   mealSelect.innerHTML = html;
 }
@@ -1796,15 +1841,16 @@ function executeMealSwap() {
   var mealSelect = document.getElementById('meal-swap-target-meal-select');
   if (!daySelect || !mealSelect) return;
 
+  var m = appState.mode || 'standard';
   var targetDay = daySelect.value;
   var targetMealIndex = parseInt(mealSelect.value, 10);
 
-  var sourceMappedDay = getMappedDay(selectedSwapMeal.day);
-  var targetMappedDay = getMappedDay(targetDay);
+  var sourceMappedDay = getMappedDay(selectedSwapMeal.day, m);
+  var targetMappedDay = getMappedDay(targetDay, m);
 
-  var scheduleObj = getActiveMealScheduleObj();
-  var sourceList = scheduleObj[sourceMappedDay];
-  var targetList = scheduleObj[targetMappedDay];
+  var schedObj = getActiveMealScheduleObj(m);
+  var sourceList = schedObj[sourceMappedDay];
+  var targetList = schedObj[targetMappedDay];
 
   if (!sourceList || !targetList || !sourceList[selectedSwapMeal.index] || !targetList[targetMealIndex]) {
     showToast('Unable to swap selected meals.');
@@ -1835,23 +1881,21 @@ function executeMealSwap() {
   closeMealSwapModal();
   renderNutritionTab(activeDay);
   renderTrendsDashboard();
-  showToast('Meals swapped successfully!');
+  showToast('Meals swapped between ' + selectedSwapMeal.day + ' & ' + targetDay);
 }
 
 function resetMealScheduleToDefault() {
+  var m = appState.mode || 'standard';
+  var blockName = m === 'hyrox' ? 'Hyrox Block' : 'Standard Apex';
   openConfirmModal(
-    "Reset Nutrition Plan",
-    "Reset all meals back to the original calibrated plan for this block?",
+    'Reset Nutrition Plan',
+    'Reset all meals in the ' + blockName + ' back to the original calibrated plan?',
     function() {
-      if (appState.mode === 'hyrox') {
-        appState.hyroxMealSchedule = JSON.parse(JSON.stringify(HYROX_DEFAULT_MEAL_SCHEDULE));
-      } else {
-        appState.mealSchedule = JSON.parse(JSON.stringify(DEFAULT_MEAL_SCHEDULE));
-      }
+      appState.mealSchedule[m] = JSON.parse(JSON.stringify(getActiveDefaultMealSchedule(m)));
       persistState();
       renderNutritionTab(activeDay);
       renderTrendsDashboard();
-      showToast("Meals restored to default protocol!");
+      showToast(blockName + ' meals restored');
     }
   );
 }
@@ -1872,7 +1916,7 @@ function setProgramMode(mode, save) {
 
   var workoutModeTag = document.getElementById('workout-mode-tag');
   var nutritionModeTag = document.getElementById('nutrition-mode-tag');
-  var nutritionSub = document.getElementById('nutrition-card-subtitle');
+  var nutritionSubtitle = document.getElementById('nutrition-card-subtitle');
 
   if (mode === 'hyrox') {
     if (standardBtn) standardBtn.className = 'prog-toggle-btn';
@@ -1881,12 +1925,12 @@ function setProgramMode(mode, save) {
       headerBadge.innerText = 'HYROX';
       headerBadge.className = 'badge badge-red';
     }
-    if (headerSub) headerSub.innerText = '4 Starch : 3 No-Starch Deficit Block';
+    if (headerSub) headerSub.innerText = 'Hyrox Prep • 4:3 Starch Deficit';
     if (iconBox) iconBox.style.background = '#DC2626';
 
     if (workoutModeTag) workoutModeTag.classList.remove('hidden');
     if (nutritionModeTag) nutritionModeTag.classList.remove('hidden');
-    if (nutritionSub) nutritionSub.innerText = '4 Starch : 3 No-Starch Deficit • Water-based protein shakes';
+    if (nutritionSubtitle) nutritionSubtitle.innerText = '4 Starch : 3 No-Starch Deficit Protocol';
   } else {
     if (standardBtn) standardBtn.className = 'prog-toggle-btn active-standard';
     if (hyroxBtn) hyroxBtn.className = 'prog-toggle-btn';
@@ -1899,7 +1943,7 @@ function setProgramMode(mode, save) {
 
     if (workoutModeTag) workoutModeTag.classList.add('hidden');
     if (nutritionModeTag) nutritionModeTag.classList.add('hidden');
-    if (nutritionSub) nutritionSub.innerText = 'Prioritize clean starches around training';
+    if (nutritionSubtitle) nutritionSubtitle.innerText = 'Prioritize clean starches around training';
   }
 
   selectDay(activeDay);
@@ -1911,11 +1955,11 @@ function setProgramMode(mode, save) {
    ======================================================== */
 function switchTab(activeTabId) {
   var tabs = ['workout', 'nutrition', 'fatigue', 'trends', 'settings'];
-  
+
   for (var i = 0; i < tabs.length; i++) {
     var tabId = tabs[i];
-    var sectionEl = document.getElementById(`tab-${tabId}`);
-    var navBtn = document.getElementById(`nav-btn-${tabId}`);
+    var sectionEl = document.getElementById('tab-' + tabId);
+    var navBtn = document.getElementById('nav-btn-' + tabId);
     var isTarget = (tabId === activeTabId);
 
     if (sectionEl) {
@@ -1941,28 +1985,27 @@ function switchTab(activeTabId) {
 }
 
 /* ========================================================
-   WORKOUT ENGINE & CONFIRMATION (STANDARD & HYROX)
+   WORKOUT ENGINE & CONFIRMATION
    ======================================================== */
 function isDayWorkoutComplete(day) {
-  var mappedDay = getMappedDay(day);
-  var activeSchedObj = getActiveWorkoutSchedule();
-  var schedule = activeSchedObj[mappedDay];
-  var prefix = getTrackingPrefix();
+  var m = appState.mode || 'standard';
+  var mappedDay = getMappedDay(day, m);
+  var schedMap = getActiveWorkoutSchedule(m);
+  var schedule = schedMap[mappedDay];
   if (!schedule || !schedule.exercises) return false;
   return schedule.exercises.every(function(ex) {
     return ex.sets.every(function(_, idx) {
-      var setKey = `${prefix}${day}_${ex.id}_set_${idx}`;
+      var setKey = m + '_' + day + '_' + ex.id + '_set_' + idx;
       return !!(appState.dailyTracking && appState.dailyTracking[setKey] && appState.dailyTracking[setKey].completed);
     });
   });
 }
 
 function renderWorkoutTab(day) {
-  var mappedDay = getMappedDay(day);
-  var activeSchedObj = getActiveWorkoutSchedule();
-  var data = activeSchedObj[mappedDay] || activeSchedObj['Mon'];
-  var prefix = getTrackingPrefix();
-
+  var m = appState.mode || 'standard';
+  var mappedDay = getMappedDay(day, m);
+  var schedMap = getActiveWorkoutSchedule(m);
+  var data = schedMap[mappedDay] || schedMap['Mon'];
   var dayBadge = document.getElementById('workout-day-badge');
   var dayTitle = document.getElementById('workout-day-title');
   var dayFocus = document.getElementById('workout-day-focus');
@@ -1984,45 +2027,45 @@ function renderWorkoutTab(day) {
   for (var i = 0; i < data.exercises.length; i++) {
     var ex = data.exercises[i];
     var allSetsCompleted = ex.sets.every(function(_, idx) {
-      var k = `${prefix}${day}_${ex.id}_set_${idx}`;
+      var k = m + '_' + day + '_' + ex.id + '_set_' + idx;
       return appState.dailyTracking && appState.dailyTracking[k] && appState.dailyTracking[k].completed;
     });
 
-    var badgeClass = ex.type.indexOf('ENGINE') !== -1 ? 'badge-blue' : 
-                     (ex.type.indexOf('SKILL') !== -1 ? 'badge-gray' : 
-                     (ex.type.indexOf('RECOVERY') !== -1 ? 'badge-emerald' : 'badge-purple'));
+    var badgeClass = ex.type.indexOf('HYROX') !== -1 ? 'badge-red' :
+                     (ex.type.indexOf('ENGINE') !== -1 ? 'badge-blue' :
+                     (ex.type.indexOf('SKILL') !== -1 ? 'badge-gray' :
+                     (ex.type.indexOf('RECOVERY') !== -1 ? 'badge-emerald' : 'badge-purple')));
 
-    html += `<div class="exercise-card ${allSetsCompleted ? 'completed-exercise' : ''}" id="ex-card-${ex.id}">`;
+    html += '<div class="exercise-card ' + (allSetsCompleted ? 'completed-exercise' : '') + '" id="ex-card-' + ex.id + '">';
     html += '<div class="row" style="margin-bottom: 4px;">';
-    html += `<h4 class="ex-title" style="font-size: 13px; font-weight: 800;">${ex.name}</h4>`;
-    html += `<span class="badge ${badgeClass}">${ex.type}</span>`;
+    html += '<h4 class="ex-title" style="font-size: 13px; font-weight: 800;">' + ex.name + '</h4>';
+    html += '<span class="badge ' + badgeClass + '">' + ex.type + '</span>';
     html += '</div>';
 
     if (ex.description) {
-      html += `<p style="font-size: 11px; color: var(--text-muted); margin-bottom: 8px;">${ex.description}</p>`;
+      html += '<p style="font-size: 11px; color: var(--text-muted); margin-bottom: 8px;">' + ex.description + '</p>';
     } else {
       html += '<div style="margin-bottom: 6px;"></div>';
     }
 
     html += '<div>';
 
-    var rowPrefix = ex.rowLabel || 'Set';
-    var leftInputClass = ex.wideLeftInput ? 'set-input set-input-wide' : 'set-input';
-
     for (var j = 0; j < ex.sets.length; j++) {
       var s = ex.sets[j];
-      var setKey = `${prefix}${day}_${ex.id}_set_${j}`;
+      var setKey = m + '_' + day + '_' + ex.id + '_set_' + j;
       var isDone = (appState.dailyTracking && appState.dailyTracking[setKey] && appState.dailyTracking[setKey].completed) || false;
       var weightVal = (appState.customSets && appState.customSets[setKey] && appState.customSets[setKey].weight) || s.defaultWeight;
       var repsVal = (appState.customSets && appState.customSets[setKey] && appState.customSets[setKey].reps) || s.defaultReps;
+      var rowLabel = ex.roundLabels ? ('Round ' + (j + 1)) : ('Set ' + (j + 1));
+      var firstInputClass = s.wide ? 'set-input set-input-wide' : 'set-input';
 
       html += '<div class="set-row">';
-      html += `<span style="font-weight: 700; color: var(--text-muted); font-size: 11px; white-space: nowrap; flex-shrink: 0;">${rowPrefix} ${j + 1}</span>`;
+      html += '<span style="font-weight: 700; color: var(--text-muted); font-size: 11px; white-space: nowrap;">' + rowLabel + '</span>';
       html += '<div class="set-input-group">';
-      html += `<input type="text" class="${leftInputClass}" value="${weightVal}" onchange="updateSetData('${setKey}', 'weight', this.value)">`;
-      html += '<span style="color: var(--text-muted); font-size: 11px; flex-shrink: 0;">×</span>';
-      html += `<input type="text" class="set-input" value="${repsVal}" onchange="updateSetData('${setKey}', 'reps', this.value)">`;
-      html += `<button onclick="toggleSetDone('${setKey}')" class="check-btn ${isDone ? 'completed' : ''}">✓</button>`;
+      html += '<input type="text" class="' + firstInputClass + '" value="' + weightVal + '" onchange="updateSetData(\'' + setKey + '\', \'weight\', this.value)">';
+      html += '<span style="color: var(--text-muted); font-size: 11px;">×</span>';
+      html += '<input type="text" class="set-input" value="' + repsVal + '" onchange="updateSetData(\'' + setKey + '\', \'reps\', this.value)">';
+      html += '<button onclick="toggleSetDone(\'' + setKey + '\')" class="check-btn ' + (isDone ? 'completed' : '') + '">✓</button>';
       html += '</div>';
       html += '</div>';
     }
@@ -2048,10 +2091,10 @@ function toggleSetDone(key) {
 }
 
 function toggleDayWorkout() {
-  var mappedDay = getMappedDay(activeDay);
-  var activeSchedObj = getActiveWorkoutSchedule();
-  var exercises = (activeSchedObj[mappedDay] || activeSchedObj['Mon']).exercises;
-  var prefix = getTrackingPrefix();
+  var m = appState.mode || 'standard';
+  var mappedDay = getMappedDay(activeDay, m);
+  var schedMap = getActiveWorkoutSchedule(m);
+  var exercises = (schedMap[mappedDay] || schedMap['Mon']).exercises;
   var currentlyComplete = isDayWorkoutComplete(activeDay);
   var targetState = !currentlyComplete;
 
@@ -2060,7 +2103,7 @@ function toggleDayWorkout() {
   for (var i = 0; i < exercises.length; i++) {
     var ex = exercises[i];
     for (var j = 0; j < ex.sets.length; j++) {
-      var setKey = `${prefix}${activeDay}_${ex.id}_set_${j}`;
+      var setKey = m + '_' + activeDay + '_' + ex.id + '_set_' + j;
       if (!appState.dailyTracking[setKey]) appState.dailyTracking[setKey] = {};
       appState.dailyTracking[setKey].completed = targetState;
     }
@@ -2087,12 +2130,13 @@ function addExtraExercise() {
     return;
   }
 
-  var key = `extra_ex_${activeDay}`;
+  var m = appState.mode || 'standard';
+  var key = 'extra_ex_' + m + '_' + activeDay;
   if (!appState.dailyTracking) appState.dailyTracking = {};
   if (!Array.isArray(appState.dailyTracking[key])) appState.dailyTracking[key] = [];
 
   appState.dailyTracking[key].push({
-    id: `extra_${Date.now()}`,
+    id: 'extra_' + Date.now(),
     name: name,
     weight: weight || '-',
     reps: reps || '-',
@@ -2105,10 +2149,12 @@ function addExtraExercise() {
 
   persistState();
   renderExtraExercises(activeDay);
+  showToast('Added ' + name);
 }
 
 function toggleExtraExerciseDone(id) {
-  var key = `extra_ex_${activeDay}`;
+  var m = appState.mode || 'standard';
+  var key = 'extra_ex_' + m + '_' + activeDay;
   if (appState.dailyTracking && Array.isArray(appState.dailyTracking[key])) {
     for (var i = 0; i < appState.dailyTracking[key].length; i++) {
       if (appState.dailyTracking[key][i].id === id) {
@@ -2122,7 +2168,8 @@ function toggleExtraExerciseDone(id) {
 }
 
 function removeExtraExercise(id) {
-  var key = `extra_ex_${activeDay}`;
+  var m = appState.mode || 'standard';
+  var key = 'extra_ex_' + m + '_' + activeDay;
   if (appState.dailyTracking && Array.isArray(appState.dailyTracking[key])) {
     appState.dailyTracking[key] = appState.dailyTracking[key].filter(function(item) {
       return item.id !== id;
@@ -2136,7 +2183,8 @@ function renderExtraExercises(day) {
   var container = document.getElementById('extra-exercise-list-container');
   if (!container) return;
 
-  var key = `extra_ex_${day}`;
+  var m = appState.mode || 'standard';
+  var key = 'extra_ex_' + m + '_' + day;
   var items = (appState.dailyTracking && appState.dailyTracking[key]) || [];
 
   if (items.length === 0) {
@@ -2147,15 +2195,15 @@ function renderExtraExercises(day) {
   var html = '';
   for (var i = 0; i < items.length; i++) {
     var ex = items[i];
-    html += `<div class="exercise-card ${ex.completed ? 'completed-exercise' : ''}" style="margin-top: 6px; padding: 10px 12px;">`;
+    html += '<div class="exercise-card ' + (ex.completed ? 'completed-exercise' : '') + '" style="margin-top: 6px; padding: 10px 12px;">';
     html += '<div class="row">';
     html += '<div>';
-    html += `<div class="ex-title" style="font-size: 12px; font-weight: 700; color: var(--text-main);">${ex.name}</div>`;
-    html += `<div style="font-size: 11px; font-weight: 700; color: var(--text-muted); font-family: 'JetBrains Mono', monospace; margin-top: 2px;">${ex.weight} × ${ex.reps}</div>`;
+    html += '<div class="ex-title" style="font-size: 12px; font-weight: 700; color: var(--text-main);">' + ex.name + '</div>';
+    html += '<div style="font-size: 11px; font-weight: 700; color: var(--text-muted); font-family: \'JetBrains Mono\', monospace; margin-top: 2px;">' + ex.weight + ' × ' + ex.reps + '</div>';
     html += '</div>';
     html += '<div class="flex-gap" style="gap: 6px;">';
-    html += `<button onclick="toggleExtraExerciseDone('${ex.id}')" class="check-btn ${ex.completed ? 'completed' : ''}">✓</button>`;
-    html += `<button onclick="removeExtraExercise('${ex.id}')" style="background: none; border: none; color: #EF4444; font-size: 14px; font-weight: 800; cursor: pointer; padding: 4px;">✕</button>`;
+    html += '<button onclick="toggleExtraExerciseDone(\'' + ex.id + '\')" class="check-btn ' + (ex.completed ? 'completed' : '') + '">✓</button>';
+    html += '<button onclick="removeExtraExercise(\'' + ex.id + '\')" style="background: none; border: none; color: #EF4444; font-size: 14px; font-weight: 800; cursor: pointer; padding: 4px;">✕</button>';
     html += '</div>';
     html += '</div>';
     html += '</div>';
@@ -2167,45 +2215,44 @@ function renderExtraExercises(day) {
    NUTRITION ENGINE, SNACKS & OFF-PLAN FOOD
    ======================================================== */
 function isDayNutritionComplete(day) {
-  var meals = getActiveMealsForDay(day);
-  var prefix = getTrackingPrefix();
+  var m = appState.mode || 'standard';
+  var meals = getActiveMealsForDay(day, m);
   if (!meals.length) return false;
   return meals.every(function(_, idx) {
-    var mealKey = `${prefix}meal_${day}_${idx}`;
+    var mealKey = 'meal_' + m + '_' + day + '_' + idx;
     return !!(appState.dailyTracking && appState.dailyTracking[mealKey] && appState.dailyTracking[mealKey].completed);
   });
 }
 
 function updateNutritionTally(day) {
-  var meals = getActiveMealsForDay(day);
-  var prefix = getTrackingPrefix();
+  var m = appState.mode || 'standard';
+  var meals = getActiveMealsForDay(day, m);
   var totalCals = 0;
   var totalProtein = 0;
 
   for (var i = 0; i < meals.length; i++) {
-    var m = meals[i];
-    var mealKey = `${prefix}meal_${day}_${i}`;
+    var meal = meals[i];
+    var mealKey = 'meal_' + m + '_' + day + '_' + i;
     if (appState.dailyTracking && appState.dailyTracking[mealKey] && appState.dailyTracking[mealKey].completed) {
-      totalCals += (m.cals || 0);
-      totalProtein += (m.protein || 0);
+      totalCals += (meal.cals || 0);
+      totalProtein += (meal.protein || 0);
     }
   }
 
-  var shakesKey = `${prefix}shakes_${day}`;
-  var shakesCount = (appState.dailyTracking && appState.dailyTracking[shakesKey]) || 0;
-  if (appState.mode === 'hyrox') {
-    var extraShakes = Math.max(0, shakesCount - 2);
-    totalCals += (extraShakes * 115);
-    totalProtein += (extraShakes * 25);
-  } else {
-    totalCals += (shakesCount * 130);
-    totalProtein += (shakesCount * 25);
-  }
+  // Manual Shakes (Applied Nutrition ISO-XP: 130 kcal, 25g pro per shake)
+  var shakesKey = 'shakes_' + m + '_' + day;
+  var shakesCount = (appState.dailyTracking && appState.dailyTracking[shakesKey] !== undefined)
+    ? appState.dailyTracking[shakesKey]
+    : ((appState.dailyTracking && appState.dailyTracking['shakes_' + day]) || 0);
+  totalCals += (shakesCount * 130);
+  totalProtein += (shakesCount * 25);
 
-  var datesCount = (appState.dailyTracking && appState.dailyTracking[`dates_${day}`]) || 0;
+  // Snacks: Medjool Dates (66 kcal each)
+  var datesCount = (appState.dailyTracking && appState.dailyTracking['dates_' + m + '_' + day]) || 0;
   totalCals += (datesCount * 66);
 
-  var customFoods = (appState.dailyTracking && appState.dailyTracking[`custom_foods_${day}`]) || [];
+  // Custom & Off-Plan Foods
+  var customFoods = (appState.dailyTracking && appState.dailyTracking['custom_foods_' + m + '_' + day]) || [];
   for (var c = 0; c < customFoods.length; c++) {
     totalCals += (customFoods[c].cals || 0);
     totalProtein += (customFoods[c].protein || 0);
@@ -2213,16 +2260,15 @@ function updateNutritionTally(day) {
 
   var calsEl = document.getElementById('tally-cals');
   var proEl = document.getElementById('tally-protein');
-  if (calsEl) calsEl.innerText = `${totalCals} kcal`;
-  if (proEl) proEl.innerText = `${totalProtein} g`;
+  if (calsEl) calsEl.innerText = totalCals + ' kcal';
+  if (proEl) proEl.innerText = totalProtein + ' g';
 }
 
 function renderNutritionTab(day) {
-  var mappedDay = getMappedDay(day);
-  var activeSchedObj = getActiveWorkoutSchedule();
-  var daySchedule = activeSchedObj[mappedDay] || activeSchedObj['Mon'];
-  var prefix = getTrackingPrefix();
-
+  var m = appState.mode || 'standard';
+  var mappedDay = getMappedDay(day, m);
+  var schedMap = getActiveWorkoutSchedule(m);
+  var daySchedule = schedMap[mappedDay] || schedMap['Mon'];
   var cardBadge = document.getElementById('nutrition-card-badge');
   if (cardBadge) {
     var carbLabel = '';
@@ -2232,7 +2278,7 @@ function renderNutritionTab(day) {
       carbLabel = ' (Carbs High)';
     }
     cardBadge.innerText = daySchedule.fuelType + carbLabel;
-    cardBadge.className = `badge ${daySchedule.badgeType}`;
+    cardBadge.className = 'badge ' + daySchedule.badgeType;
   }
 
   var isComplete = isDayNutritionComplete(day);
@@ -2241,52 +2287,53 @@ function renderNutritionTab(day) {
     markBtn.innerText = isComplete ? '↺ Undo Meals' : '✓ Mark Meals Done';
   }
 
-  var shakesTarget = (appState.mode === 'hyrox') ? 2 : 1;
-  var shakesTargetEl = document.getElementById('shakes-target-label');
-  if (shakesTargetEl) shakesTargetEl.innerText = `Target: ${shakesTarget}`;
-
-  var shakesKey = `${prefix}shakes_${day}`;
-  var currentWater = (appState.dailyTracking && appState.dailyTracking[`water_${day}`] !== undefined) ? appState.dailyTracking[`water_${day}`] : 0.0;
-  var currentShakes = (appState.dailyTracking && appState.dailyTracking[shakesKey] !== undefined) ? appState.dailyTracking[shakesKey] : 0;
+  var currentWater = (appState.dailyTracking && appState.dailyTracking['water_' + m + '_' + day] !== undefined)
+    ? appState.dailyTracking['water_' + m + '_' + day]
+    : 0.0;
+  var shakesKey = 'shakes_' + m + '_' + day;
+  var currentShakes = (appState.dailyTracking && appState.dailyTracking[shakesKey] !== undefined)
+    ? appState.dailyTracking[shakesKey]
+    : ((appState.dailyTracking && appState.dailyTracking['shakes_' + day]) || 0);
+  var shakeTarget = (m === 'hyrox') ? 2 : 1;
 
   var waterDisp = document.getElementById('water-display');
   var shakesDisp = document.getElementById('shakes-display');
-  if (waterDisp) waterDisp.innerText = `${currentWater.toFixed(1)}L`;
-  if (shakesDisp) shakesDisp.innerText = `${currentShakes}/${shakesTarget}`;
+  var shakesTargetLbl = document.getElementById('shakes-target-label');
+  if (waterDisp) waterDisp.innerText = currentWater.toFixed(1) + 'L';
+  if (shakesDisp) shakesDisp.innerText = currentShakes + '/' + shakeTarget;
+  if (shakesTargetLbl) shakesTargetLbl.innerText = 'Target: ' + shakeTarget;
 
-  var meals = getActiveMealsForDay(day);
+  var meals = getActiveMealsForDay(day, m);
   var mealContainer = document.getElementById('meal-list-container');
   if (mealContainer) {
-    var bonusCals = (appState.mode === 'hyrox') ? 0 : 130;
-    var bonusPro = (appState.mode === 'hyrox') ? 0 : 25;
-    var dayTotalCals = meals.reduce(function(acc, m) { return acc + (m.cals || 0); }, 0) + bonusCals;
-    var dayTotalPro = meals.reduce(function(acc, m) { return acc + (m.protein || 0); }, 0) + bonusPro;
+    var dayTotalCals = meals.reduce(function(acc, item) { return acc + (item.cals || 0); }, 0) + (shakeTarget * 130);
+    var dayTotalPro = meals.reduce(function(acc, item) { return acc + (item.protein || 0); }, 0) + (shakeTarget * 25);
 
     var mealHtml = '';
     for (var i = 0; i < meals.length; i++) {
-      var m = meals[i];
-      var mealKey = `${prefix}meal_${day}_${i}`;
+      var meal = meals[i];
+      var mealKey = 'meal_' + m + '_' + day + '_' + i;
       var isChecked = (appState.dailyTracking && appState.dailyTracking[mealKey] && appState.dailyTracking[mealKey].completed) || false;
 
-      var calsPct = dayTotalCals > 0 ? Math.round(((m.cals || 0) / dayTotalCals) * 100) : 0;
-      var proPct = dayTotalPro > 0 ? Math.round(((m.protein || 0) / dayTotalPro) * 100) : 0;
-      var pctMeta = (m.cals > 0 || m.protein > 0) ? ` (${calsPct}% Daily Kcal • ${proPct}% Daily Pro)` : '';
+      var calsPct = dayTotalCals > 0 ? Math.round(((meal.cals || 0) / dayTotalCals) * 100) : 0;
+      var proPct = dayTotalPro > 0 ? Math.round(((meal.protein || 0) / dayTotalPro) * 100) : 0;
+      var pctMeta = (meal.cals > 0 || meal.protein > 0) ? (' (' + calsPct + '% Daily Kcal • ' + proPct + '% Daily Pro)') : '';
 
-      mealHtml += `<div class="meal-item ${isChecked ? 'checked' : ''}" onclick="toggleMealDone('${mealKey}')">`;
+      mealHtml += '<div class="meal-item ' + (isChecked ? 'checked' : '') + '" onclick="toggleMealDone(\'' + mealKey + '\')">';
       mealHtml += '<div style="flex: 1; min-width: 0;">';
-      mealHtml += '<div class="row" style="gap: 6px; justify-content: flex-start; margin-bottom: 2px; flex-wrap: wrap;">';
-      mealHtml += `<span style="font-size: 11px; font-weight: 800; background: #EEF2F6; padding: 2px 6px; border-radius: 4px; color: var(--text-main);">${m.time}</span>`;
-      mealHtml += `<span style="font-size: 10px; font-weight: 700; color: var(--text-muted); font-family: 'JetBrains Mono', monospace;">${m.cals} kcal • ${m.protein}g pro${pctMeta}</span>`;
+      mealHtml += '<div class="row" style="gap: 6px; justify-content: flex-start; margin-bottom: 2px;">';
+      mealHtml += '<span style="font-size: 11px; font-weight: 800; background: #EEF2F6; padding: 2px 6px; border-radius: 4px; color: var(--text-main);">' + meal.time + '</span>';
+      mealHtml += '<span style="font-size: 10px; font-weight: 700; color: var(--text-muted); font-family: \'JetBrains Mono\', monospace;">' + meal.cals + ' kcal • ' + meal.protein + 'g pro' + pctMeta + '</span>';
       mealHtml += '</div>';
-      mealHtml += `<div class="meal-desc" style="font-size: 13px; font-weight: 700; margin-top: 4px;">${m.name}</div>`;
-      mealHtml += `<div style="font-size: 11px; color: var(--text-muted); margin-top: 2px;">${m.note}</div>`;
+      mealHtml += '<div class="meal-desc" style="font-size: 13px; font-weight: 700; margin-top: 4px;">' + meal.name + '</div>';
+      mealHtml += '<div style="font-size: 11px; color: var(--text-muted); margin-top: 2px;">' + meal.note + '</div>';
       mealHtml += '</div>';
-      
+
       mealHtml += '<div class="flex-gap" style="gap: 6px; flex-shrink: 0; margin-left: 6px;">';
-      mealHtml += `<button onclick="event.stopPropagation(); openMealSwapModal('${day}', ${i})" class="btn btn-outline" style="width: 28px; height: 28px; padding: 0; font-size: 13px; border-radius: 8px;" title="Swap this meal with another day">⇄</button>`;
-      mealHtml += `<div class="check-btn ${isChecked ? 'completed' : ''}">✓</div>`;
+      mealHtml += '<button onclick="event.stopPropagation(); openMealSwapModal(\'' + day + '\', ' + i + ')" class="btn btn-outline" style="width: 28px; height: 28px; padding: 0; font-size: 13px; border-radius: 8px;" title="Swap this meal with another day">⇄</button>';
+      mealHtml += '<div class="check-btn ' + (isChecked ? 'completed' : '') + '">✓</div>';
       mealHtml += '</div>';
-      
+
       mealHtml += '</div>';
     }
     mealContainer.innerHTML = mealHtml;
@@ -2301,7 +2348,8 @@ function renderSnacks(day) {
   var snackContainer = document.getElementById('snack-list-container');
   if (!snackContainer) return;
 
-  var currentDates = (appState.dailyTracking && appState.dailyTracking[`dates_${day}`]) || 0;
+  var m = appState.mode || 'standard';
+  var currentDates = (appState.dailyTracking && appState.dailyTracking['dates_' + m + '_' + day]) || 0;
   var datesCals = currentDates * 66;
 
   var html = '<div class="meal-item" style="cursor: default;">';
@@ -2311,7 +2359,7 @@ function renderSnacks(day) {
   html += '<span style="font-size: 10px; font-weight: 700; color: var(--text-muted); font-family: \'JetBrains Mono\', monospace;">66 kcal each (Healthy Supplies Medjool)</span>';
   html += '</div>';
   html += '<div style="font-size: 13px; font-weight: 700; margin-top: 4px; color: var(--text-main);">🌴 Medjool Dates</div>';
-  html += `<div style="font-size: 12px; font-weight: 700; color: var(--accent-amber); font-family: 'JetBrains Mono', monospace; margin-top: 2px;">${currentDates} Logged (${datesCals} kcal)</div>`;
+  html += '<div style="font-size: 12px; font-weight: 700; color: var(--accent-amber); font-family: \'JetBrains Mono\', monospace; margin-top: 2px;">' + currentDates + ' Logged (' + datesCals + ' kcal)</div>';
   html += '</div>';
   html += '<div style="display: flex; align-items: center; gap: 6px;">';
   html += '<button onclick="adjustDates(-1)" class="btn btn-outline" style="padding: 6px 10px; font-size: 12px; border-radius: 8px;">-</button>';
@@ -2323,7 +2371,8 @@ function renderSnacks(day) {
 }
 
 function adjustDates(amount) {
-  var datesKey = `dates_${activeDay}`;
+  var m = appState.mode || 'standard';
+  var datesKey = 'dates_' + m + '_' + activeDay;
   if (!appState.dailyTracking) appState.dailyTracking = {};
   var current = appState.dailyTracking[datesKey] !== undefined ? appState.dailyTracking[datesKey] : 0;
   current = Math.max(0, current + amount);
@@ -2339,20 +2388,21 @@ function addCustomFood() {
   var proEl = document.getElementById('custom-food-protein');
 
   var name = nameEl ? nameEl.value.trim() : '';
-  var cals = parseInt(calsEl ? calsEl.value : 0) || 0;
-  var pro = parseInt(proEl ? proEl.value : 0) || 0;
+  var cals = parseInt(calsEl ? calsEl.value : 0, 10) || 0;
+  var pro = parseInt(proEl ? proEl.value : 0, 10) || 0;
 
   if (!name) {
-    showToast('Please enter a food description.');
+    showToast('Please enter a description for this item.');
     return;
   }
 
-  var key = `custom_foods_${activeDay}`;
+  var m = appState.mode || 'standard';
+  var key = 'custom_foods_' + m + '_' + activeDay;
   if (!appState.dailyTracking) appState.dailyTracking = {};
   if (!Array.isArray(appState.dailyTracking[key])) appState.dailyTracking[key] = [];
 
   appState.dailyTracking[key].push({
-    id: `cf_${Date.now()}`,
+    id: 'cf_' + Date.now(),
     name: name,
     cals: cals,
     protein: pro
@@ -2365,10 +2415,12 @@ function addCustomFood() {
   persistState();
   renderCustomFoods(activeDay);
   updateNutritionTally(activeDay);
+  showToast('Added ' + name);
 }
 
 function removeCustomFood(index) {
-  var key = `custom_foods_${activeDay}`;
+  var m = appState.mode || 'standard';
+  var key = 'custom_foods_' + m + '_' + activeDay;
   if (appState.dailyTracking && Array.isArray(appState.dailyTracking[key])) {
     appState.dailyTracking[key].splice(index, 1);
     persistState();
@@ -2381,7 +2433,8 @@ function renderCustomFoods(day) {
   var container = document.getElementById('custom-food-list-container');
   if (!container) return;
 
-  var key = `custom_foods_${day}`;
+  var m = appState.mode || 'standard';
+  var key = 'custom_foods_' + m + '_' + day;
   var items = (appState.dailyTracking && appState.dailyTracking[key]) || [];
 
   if (items.length === 0) {
@@ -2394,10 +2447,10 @@ function renderCustomFoods(day) {
     var it = items[i];
     html += '<div class="meal-item" style="padding: 9px 12px; margin-bottom: 6px; cursor: default;">';
     html += '<div>';
-    html += `<div style="font-size: 12px; font-weight: 700; color: var(--text-main);">${it.name}</div>`;
-    html += `<div style="font-size: 11px; font-weight: 600; color: var(--text-muted); font-family: 'JetBrains Mono', monospace;">${it.cals} kcal • ${it.protein}g protein</div>`;
+    html += '<div style="font-size: 12px; font-weight: 700; color: var(--text-main);">' + it.name + '</div>';
+    html += '<div style="font-size: 11px; font-weight: 600; color: var(--text-muted); font-family: \'JetBrains Mono\', monospace;">' + it.cals + ' kcal • ' + it.protein + 'g protein</div>';
     html += '</div>';
-    html += `<button onclick="removeCustomFood(${i})" style="background: none; border: none; color: #EF4444; font-size: 15px; font-weight: 800; cursor: pointer; padding: 4px 8px;">✕</button>`;
+    html += '<button onclick="removeCustomFood(' + i + ')" style="background: none; border: none; color: #EF4444; font-size: 15px; font-weight: 800; cursor: pointer; padding: 4px 8px;">✕</button>';
     html += '</div>';
   }
   container.innerHTML = html;
@@ -2407,43 +2460,26 @@ function toggleMealDone(mealKey) {
   if (!appState.dailyTracking) appState.dailyTracking = {};
   if (!appState.dailyTracking[mealKey]) appState.dailyTracking[mealKey] = {};
   appState.dailyTracking[mealKey].completed = !appState.dailyTracking[mealKey].completed;
-
-  if (appState.mode === 'hyrox') {
-    var meals = getActiveMealsForDay(activeDay);
-    var prefix = getTrackingPrefix();
-    var checkedShakes = 0;
-    for (var i = 0; i < meals.length; i++) {
-      var mKey = `${prefix}meal_${activeDay}_${i}`;
-      if (appState.dailyTracking[mKey] && appState.dailyTracking[mKey].completed && meals[i].name.indexOf('Shake') !== -1) {
-        checkedShakes++;
-      }
-    }
-    appState.dailyTracking[`${prefix}shakes_${activeDay}`] = checkedShakes;
-  }
-
   persistState();
   renderNutritionTab(activeDay);
 }
 
 function toggleDayNutrition() {
-  var meals = getActiveMealsForDay(activeDay);
-  var prefix = getTrackingPrefix();
+  var m = appState.mode || 'standard';
+  var meals = getActiveMealsForDay(activeDay, m);
   var currentlyComplete = isDayNutritionComplete(activeDay);
   var targetState = !currentlyComplete;
 
   if (!appState.dailyTracking) appState.dailyTracking = {};
 
   for (var i = 0; i < meals.length; i++) {
-    var mealKey = `${prefix}meal_${activeDay}_${i}`;
+    var mealKey = 'meal_' + m + '_' + activeDay + '_' + i;
     if (!appState.dailyTracking[mealKey]) appState.dailyTracking[mealKey] = {};
     appState.dailyTracking[mealKey].completed = targetState;
   }
 
   if (targetState) {
-    appState.dailyTracking[`water_${activeDay}`] = 3.5;
-    appState.dailyTracking[`${prefix}shakes_${activeDay}`] = (appState.mode === 'hyrox') ? 2 : 1;
-  } else if (appState.mode === 'hyrox') {
-    appState.dailyTracking[`${prefix}shakes_${activeDay}`] = 0;
+    appState.dailyTracking['water_' + m + '_' + activeDay] = 3.5;
   }
 
   persistState();
@@ -2451,42 +2487,45 @@ function toggleDayNutrition() {
 }
 
 function adjustWater(amount) {
-  var waterKey = `water_${activeDay}`;
+  var m = appState.mode || 'standard';
+  var waterKey = 'water_' + m + '_' + activeDay;
   if (!appState.dailyTracking) appState.dailyTracking = {};
   var current = appState.dailyTracking[waterKey] !== undefined ? appState.dailyTracking[waterKey] : 0.0;
   current = Math.max(0, current + amount);
   appState.dailyTracking[waterKey] = current;
   persistState();
   var el = document.getElementById('water-display');
-  if (el) el.innerText = `${current.toFixed(1)}L`;
+  if (el) el.innerText = current.toFixed(1) + 'L';
 }
 
 function adjustShakes(amount) {
-  var prefix = getTrackingPrefix();
-  var shakesKey = `${prefix}shakes_${activeDay}`;
-  var target = (appState.mode === 'hyrox') ? 2 : 1;
+  var m = appState.mode || 'standard';
+  var shakesKey = 'shakes_' + m + '_' + activeDay;
+  var shakeTarget = (m === 'hyrox') ? 2 : 1;
   if (!appState.dailyTracking) appState.dailyTracking = {};
-  var current = appState.dailyTracking[shakesKey] !== undefined ? appState.dailyTracking[shakesKey] : 0;
+  var current = appState.dailyTracking[shakesKey] !== undefined
+    ? appState.dailyTracking[shakesKey]
+    : (appState.dailyTracking['shakes_' + activeDay] || 0);
   current = Math.max(0, current + amount);
   appState.dailyTracking[shakesKey] = current;
   persistState();
   var el = document.getElementById('shakes-display');
-  if (el) el.innerText = `${current}/${target}`;
+  if (el) el.innerText = current + '/' + shakeTarget;
   updateNutritionTally(activeDay);
 }
 
 /* ========================================================
-   GROCERY LIST MODAL & CHECKLIST ENGINE (MODE-AWARE)
+   GROCERY LIST MODAL & CHECKLIST ENGINE
    ======================================================== */
 function openGroceryModal() {
+  var m = appState.mode || 'standard';
   var titleEl = document.getElementById('grocery-modal-title');
   var subEl = document.getElementById('grocery-modal-sub');
-  if (appState.mode === 'hyrox') {
-    if (titleEl) titleEl.innerText = '🛒 Hyrox Block Grocery List';
-    if (subEl) subEl.innerText = '4 Starch : 3 No-Starch Deficit • Tap items to check off';
-  } else {
-    if (titleEl) titleEl.innerText = '🛒 Weekly Grocery List';
-    if (subEl) subEl.innerText = 'Standard Apex plan • Tap items to check off';
+  if (titleEl) {
+    titleEl.innerText = m === 'hyrox' ? '🛒 Hyrox Weekly Grocery List' : '🛒 Weekly Grocery List';
+  }
+  if (subEl) {
+    subEl.innerText = m === 'hyrox' ? '4:3 Deficit Weekly Plan • Tap items to check off' : 'Standard Apex Weekly Plan • Tap items to check off';
   }
   renderGroceryList();
   var modal = document.getElementById('modal-grocery');
@@ -2507,13 +2546,13 @@ function toggleGroceryCheck(id) {
 
 function resetGroceryChecks() {
   openConfirmModal(
-    "Reset Grocery List",
-    "Uncheck all items on your grocery list?",
+    'Reset Grocery List',
+    'Reset all checked grocery items for this shopping list?',
     function() {
       appState.groceryChecks = {};
       persistState();
       renderGroceryList();
-      showToast('Grocery list cleared');
+      showToast('Grocery list reset');
     }
   );
 }
@@ -2522,25 +2561,24 @@ function renderGroceryList() {
   var container = document.getElementById('grocery-items-container');
   if (!container) return;
 
-  var activeCategories = (appState.mode === 'hyrox') ? HYROX_GROCERY_CATEGORIES : GROCERY_CATEGORIES;
-
+  var categories = getActiveGroceryCategories();
   var html = '';
-  for (var c = 0; c < activeCategories.length; c++) {
-    var cat = activeCategories[c];
+  for (var c = 0; c < categories.length; c++) {
+    var cat = categories[c];
     html += '<div style="margin-bottom: 12px;">';
-    html += `<div style="font-size: 11px; font-weight: 800; color: var(--accent); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px;">${cat.title}</div>`;
+    html += '<div style="font-size: 11px; font-weight: 800; color: var(--accent); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px;">' + cat.title + '</div>';
 
     for (var i = 0; i < cat.items.length; i++) {
       var item = cat.items[i];
       var isChecked = !!(appState.groceryChecks && appState.groceryChecks[item.id]);
 
-      html += `<div class="grocery-item ${isChecked ? 'checked' : ''}" onclick="toggleGroceryCheck('${item.id}')">`;
+      html += '<div class="grocery-item ' + (isChecked ? 'checked' : '') + '" onclick="toggleGroceryCheck(\'' + item.id + '\')">';
       html += '<div style="flex: 1; min-width: 0;">';
-      html += `<div class="grocery-name" style="font-size: 12px; font-weight: 700; color: var(--text-main);">${item.name}</div>`;
-      html += `<div style="font-size: 11px; font-weight: 700; color: var(--text-muted); font-family: 'JetBrains Mono', monospace; margin-top: 1px;">${item.qty}</div>`;
-      html += `<div style="font-size: 10px; color: #94A3B8; margin-top: 2px; line-height: 1.3;">${item.note}</div>`;
+      html += '<div class="grocery-name" style="font-size: 12px; font-weight: 700; color: var(--text-main);">' + item.name + '</div>';
+      html += '<div style="font-size: 11px; font-weight: 700; color: var(--text-muted); font-family: \'JetBrains Mono\', monospace; margin-top: 1px;">' + item.qty + '</div>';
+      html += '<div style="font-size: 10px; color: #94A3B8; margin-top: 2px; line-height: 1.3;">' + item.note + '</div>';
       html += '</div>';
-      html += `<div class="check-btn ${isChecked ? 'completed' : ''}" style="flex-shrink: 0; margin-top: 2px;">✓</div>`;
+      html += '<div class="check-btn ' + (isChecked ? 'completed' : '') + '" style="flex-shrink: 0; margin-top: 2px;">✓</div>';
       html += '</div>';
     }
 
@@ -2583,7 +2621,7 @@ function saveWeightLog() {
     persistState();
     updateWeightHeader();
     renderTrendsDashboard();
-    showToast(`Logged ${val.toFixed(1)} kg`);
+    showToast('Weight logged: ' + val.toFixed(1) + ' kg');
   }
   closeWeightModal();
 }
@@ -2599,7 +2637,7 @@ function openEditWeightModal(index) {
 
   if (valEl) valEl.value = entry.weight;
   if (noteEl) noteEl.value = entry.notes || '';
-  if (dateLbl) dateLbl.innerText = `Recorded: ${entry.date}`;
+  if (dateLbl) dateLbl.innerText = 'Recorded: ' + entry.date;
 
   var modal = document.getElementById('modal-weight-edit');
   if (modal) modal.classList.remove('hidden');
@@ -2639,8 +2677,8 @@ function deleteWeightLog(index) {
   if (!appState.weightLogs || !appState.weightLogs[index]) return;
 
   openConfirmModal(
-    "Delete Weight Entry",
-    "Delete this weight check-in entry permanently?",
+    'Delete Weight Entry',
+    'Delete this weight check-in entry permanently?',
     function() {
       appState.weightLogs.splice(index, 1);
 
@@ -2653,7 +2691,7 @@ function deleteWeightLog(index) {
       persistState();
       updateWeightHeader();
       renderTrendsDashboard();
-      showToast('Weight entry removed');
+      showToast('Weight entry deleted');
     }
   );
 }
@@ -2661,7 +2699,7 @@ function deleteWeightLog(index) {
 function updateWeightHeader() {
   var el = document.getElementById('header-weight-text');
   if (el) {
-    el.innerText = appState.currentWeight !== null ? `${parseFloat(appState.currentWeight).toFixed(1)} kg` : '-- kg';
+    el.innerText = appState.currentWeight !== null ? (parseFloat(appState.currentWeight).toFixed(1) + ' kg') : '-- kg';
   }
 }
 
@@ -2676,13 +2714,17 @@ function calculate1RM(weight, reps) {
   return Math.round(w * (1 + (r / 30)) * 10) / 10;
 }
 
-function findLatestWorkingSet(exerciseId, defaultWeight, defaultReps) {
+function findLatestWorkingSet(exerciseIds, defaultWeight, defaultReps) {
+  var ids = Array.isArray(exerciseIds) ? exerciseIds : [exerciseIds];
   if (appState.customSets) {
-    for (var k in appState.customSets) {
-      if (k.indexOf(`_${exerciseId}_set_0`) !== -1 && appState.customSets[k]) {
-        var cs = appState.customSets[k];
-        if (cs.weight && cs.reps) {
-          return { weight: cs.weight, reps: cs.reps };
+    for (var i = 0; i < ids.length; i++) {
+      var exId = ids[i];
+      for (var k in appState.customSets) {
+        if (k.indexOf('_' + exId + '_set_0') !== -1 && appState.customSets[k]) {
+          var cs = appState.customSets[k];
+          if (cs.weight && cs.reps) {
+            return { weight: cs.weight, reps: cs.reps };
+          }
         }
       }
     }
@@ -2692,16 +2734,15 @@ function findLatestWorkingSet(exerciseId, defaultWeight, defaultReps) {
 
 function renderTrendsDashboard() {
   var logs = appState.weightLogs || [];
-  var prefix = getTrackingPrefix();
-  
-  // 1. Metric Overview Tiles
+  var m = appState.mode || 'standard';
+
   var latestTile = document.getElementById('trend-tile-latest');
   var avgTile = document.getElementById('trend-tile-avg');
   var deltaTile = document.getElementById('trend-tile-delta');
   var workoutsTile = document.getElementById('trend-tile-workouts');
 
   if (latestTile) {
-    latestTile.innerText = appState.currentWeight !== null ? `${parseFloat(appState.currentWeight).toFixed(1)}kg` : '-- kg';
+    latestTile.innerText = appState.currentWeight !== null ? (parseFloat(appState.currentWeight).toFixed(1) + 'kg') : '-- kg';
   }
 
   if (logs.length > 0) {
@@ -2710,12 +2751,12 @@ function renderTrendsDashboard() {
       sum += parseFloat(logs[i].weight) || 0;
     }
     var avg = (sum / logs.length).toFixed(1);
-    if (avgTile) avgTile.innerText = `${avg} kg`;
+    if (avgTile) avgTile.innerText = avg + ' kg';
 
     if (logs.length >= 2) {
       var delta = (parseFloat(logs[0].weight) - parseFloat(logs[logs.length - 1].weight)).toFixed(1);
       if (deltaTile) {
-        deltaTile.innerText = `${delta > 0 ? '+' : ''}${delta}kg`;
+        deltaTile.innerText = (delta > 0 ? '+' : '') + delta + 'kg';
         deltaTile.style.color = delta <= 0 ? 'var(--accent-emerald)' : 'var(--accent-amber)';
       }
     } else {
@@ -2726,43 +2767,39 @@ function renderTrendsDashboard() {
     if (deltaTile) deltaTile.innerText = '--';
   }
 
-  // Workouts Completed Tally
   var daysDone = 0;
   for (var d = 0; d < DAYS.length; d++) {
     if (isDayWorkoutComplete(DAYS[d])) daysDone++;
   }
-  if (workoutsTile) workoutsTile.innerText = `${daysDone}/7`;
+  if (workoutsTile) workoutsTile.innerText = daysDone + '/7';
 
-  // 2. Recovery & Readiness Sub-Metrics
   if (appState.fatigueData) {
     var sleepEl = document.getElementById('insight-sleep-val');
     var rhrEl = document.getElementById('insight-rhr-val');
     var sorenessEl = document.getElementById('insight-soreness-val');
 
-    if (sleepEl) sleepEl.innerText = `${appState.fatigueData.sleepHrs || 7.5} hrs`;
-    if (rhrEl) rhrEl.innerText = `${appState.fatigueData.rhr || 52} bpm`;
-    if (sorenessEl) sorenessEl.innerText = `${appState.fatigueData.soreness || 4} / 10`;
+    if (sleepEl) sleepEl.innerText = (appState.fatigueData.sleepHrs || 7.5) + ' hrs';
+    if (rhrEl) rhrEl.innerText = (appState.fatigueData.rhr || 52) + ' bpm';
+    if (sorenessEl) sorenessEl.innerText = (appState.fatigueData.soreness || 4) + ' / 10';
   }
 
-  // Calculate Average Daily Protein Logged
   var totalProteinLogged = 0;
   var daysCounted = 0;
   for (var dayIdx = 0; dayIdx < DAYS.length; dayIdx++) {
     var currentDay = DAYS[dayIdx];
-    var meals = getActiveMealsForDay(currentDay);
+    var meals = getActiveMealsForDay(currentDay, m);
     var pLogged = 0;
     for (var mIdx = 0; mIdx < meals.length; mIdx++) {
-      var mKey = `${prefix}meal_${currentDay}_${mIdx}`;
+      var mKey = 'meal_' + m + '_' + currentDay + '_' + mIdx;
       if (appState.dailyTracking && appState.dailyTracking[mKey] && appState.dailyTracking[mKey].completed) {
         pLogged += (meals[mIdx].protein || 0);
       }
     }
-    var shakes = (appState.dailyTracking && appState.dailyTracking[`${prefix}shakes_${currentDay}`]) || 0;
-    if (appState.mode === 'hyrox') {
-      pLogged += (Math.max(0, shakes - 2) * 25);
-    } else {
-      pLogged += (shakes * 25);
-    }
+    var sKey = 'shakes_' + m + '_' + currentDay;
+    var shakes = (appState.dailyTracking && appState.dailyTracking[sKey] !== undefined)
+      ? appState.dailyTracking[sKey]
+      : ((appState.dailyTracking && appState.dailyTracking['shakes_' + currentDay]) || 0);
+    pLogged += (shakes * 25);
 
     if (pLogged > 0) {
       totalProteinLogged += pLogged;
@@ -2771,18 +2808,17 @@ function renderTrendsDashboard() {
   }
   var proInsightEl = document.getElementById('insight-protein-val');
   if (proInsightEl) {
-    proInsightEl.innerText = daysCounted > 0 ? `${Math.round(totalProteinLogged / daysCounted)} g` : '185 g';
+    proInsightEl.innerText = daysCounted > 0 ? (Math.round(totalProteinLogged / daysCounted) + ' g') : (m === 'hyrox' ? '195 g' : '185 g');
   }
 
-  // 3. Estimated 1RM Strength Profiler
   var strengthSection = document.getElementById('trend-strength-section');
   if (strengthSection) {
     strengthSection.classList.remove('hidden');
 
-    var benchSet = findLatestWorkingSet('w1', '105', '5');
-    var squatSet = findLatestWorkingSet('su1', '110', '3');
-    var ohpSet = findLatestWorkingSet('w3', '62.5', '6');
-    var rdlSet = findLatestWorkingSet('su2', '120', '6');
+    var benchSet = findLatestWorkingSet(['hx_sa2', 'w1'], '105', '5');
+    var squatSet = findLatestWorkingSet(['hx_su1', 'su1'], '110', '3');
+    var ohpSet = findLatestWorkingSet(['hx_sa4', 'w3'], '62.5', '6');
+    var rdlSet = findLatestWorkingSet(['hx_su2', 'su2'], '120', '6');
 
     var bEl = document.getElementById('1rm-bench-val');
     var bSub = document.getElementById('1rm-bench-sub');
@@ -2793,19 +2829,18 @@ function renderTrendsDashboard() {
     var rEl = document.getElementById('1rm-rdl-val');
     var rSub = document.getElementById('1rm-rdl-sub');
 
-    if (bEl) bEl.innerText = `${calculate1RM(benchSet.weight, benchSet.reps)} kg`;
-    if (bSub) bSub.innerText = `Working: ${benchSet.weight}kg × ${benchSet.reps}`;
-    if (sEl) sEl.innerText = `${calculate1RM(squatSet.weight, squatSet.reps)} kg`;
-    if (sSub) sSub.innerText = `Working: ${squatSet.weight}kg × ${squatSet.reps}`;
-    if (oEl) oEl.innerText = `${calculate1RM(ohpSet.weight, ohpSet.reps)} kg`;
-    if (oSub) oSub.innerText = `Working: ${ohpSet.weight}kg × ${ohpSet.reps}`;
-    if (rEl) rEl.innerText = `${calculate1RM(rdlSet.weight, rdlSet.reps)} kg`;
-    if (rSub) rSub.innerText = `Working: ${rdlSet.weight}kg × ${rdlSet.reps}`;
+    if (bEl) bEl.innerText = calculate1RM(benchSet.weight, benchSet.reps) + ' kg';
+    if (bSub) bSub.innerText = 'Working: ' + benchSet.weight + 'kg × ' + benchSet.reps;
+    if (sEl) sEl.innerText = calculate1RM(squatSet.weight, squatSet.reps) + ' kg';
+    if (sSub) sSub.innerText = 'Working: ' + squatSet.weight + 'kg × ' + squatSet.reps;
+    if (oEl) oEl.innerText = calculate1RM(ohpSet.weight, ohpSet.reps) + ' kg';
+    if (oSub) oSub.innerText = 'Working: ' + ohpSet.weight + 'kg × ' + ohpSet.reps;
+    if (rEl) rEl.innerText = calculate1RM(rdlSet.weight, rdlSet.reps) + ' kg';
+    if (rSub) rSub.innerText = 'Working: ' + rdlSet.weight + 'kg × ' + rdlSet.reps;
   }
 
-  // 4. Hyrox Station Telemetry
   var hyroxSection = document.getElementById('trend-hyrox-section');
-  if (appState.mode === 'hyrox') {
+  if (m === 'hyrox') {
     if (hyroxSection) {
       hyroxSection.classList.remove('hidden');
       if (appState.hyroxBenchmarks) {
@@ -2822,22 +2857,21 @@ function renderTrendsDashboard() {
     if (hyroxSection) hyroxSection.classList.add('hidden');
   }
 
-  // 5. Algorithmic Coach Advisory Message
   var coachBadge = document.getElementById('trend-readiness-badge');
   var coachMsg = document.getElementById('trend-readiness-msg');
   var soreness = (appState.fatigueData && appState.fatigueData.soreness) || 4;
   var sleep = (appState.fatigueData && appState.fatigueData.sleepHrs) || 7.5;
 
   if (coachMsg && coachBadge) {
-    if (appState.mode === 'hyrox') {
+    if (m === 'hyrox') {
       if (soreness >= 7) {
         coachBadge.innerText = 'High Leg Fatigue';
         coachBadge.className = 'badge badge-red';
-        coachMsg.innerText = 'Compromised running volume in the 4:3 deficit is taxing the posterior chain. Prioritize Friday yoga mobility and starch timing around Thursday/Sunday.';
+        coachMsg.innerText = 'Compromised running & sled volume is taxing the posterior chain. Prioritize Friday rest-yoga and hit your 60g dry rice starch windows.';
       } else {
-        coachBadge.innerText = 'Hyrox Primed';
+        coachBadge.innerText = 'Hyrox Primed (4:3)';
         coachBadge.className = 'badge badge-emerald';
-        coachMsg.innerText = '4 Starch : 3 No-Starch deficit fueling is dialed in. Ready for compromised Hyrox rounds, 1km threshold intervals, and heavy sled/carry power.';
+        coachMsg.innerText = '4:3 Starch deficit and aerobic engine are calibrated. Ready for Thursday compromised rounds, Saturday 1km thresholds, and Sunday heavy sleds.';
       }
     } else {
       if (soreness >= 7) {
@@ -2856,7 +2890,6 @@ function renderTrendsDashboard() {
     }
   }
 
-  // 6. Render Check-in History List with Edit (✏️) and Delete (✕) Buttons
   var listContainer = document.getElementById('trends-history-list');
   if (listContainer) {
     if (logs.length === 0) {
@@ -2867,13 +2900,13 @@ function renderTrendsDashboard() {
         var l = logs[j];
         html += '<div class="row" style="padding: 8px 0; border-bottom: 1px solid #F1F5F9; font-size: 12px; gap: 8px;">';
         html += '<div style="flex: 1; min-width: 0;">';
-        html += `<strong style="color: var(--text-main); font-family: \'JetBrains Mono\', monospace;">${parseFloat(l.weight).toFixed(1)} kg</strong> `;
-        html += `<span style="color: var(--text-muted); font-size: 11px;">(${l.notes || 'Check-in'})</span>`;
-        html += `<div style="color: #94A3B8; font-size: 10px; font-weight: 600; margin-top: 1px;">${l.date}</div>`;
+        html += '<strong style="color: var(--text-main); font-family: \'JetBrains Mono\', monospace;">' + parseFloat(l.weight).toFixed(1) + ' kg</strong> ';
+        html += '<span style="color: var(--text-muted); font-size: 11px;">(' + (l.notes || 'Check-in') + ')</span>';
+        html += '<div style="color: #94A3B8; font-size: 10px; font-weight: 600; margin-top: 1px;">' + l.date + '</div>';
         html += '</div>';
         html += '<div class="flex-gap" style="gap: 4px; flex-shrink: 0;">';
-        html += `<button onclick="openEditWeightModal(${j})" class="btn btn-outline" style="padding: 4px 8px; font-size: 11px; border-radius: 6px;" title="Edit entry">✏️</button>`;
-        html += `<button onclick="deleteWeightLog(${j})" style="background: none; border: none; color: #EF4444; font-size: 15px; font-weight: 800; cursor: pointer; padding: 2px 6px;" title="Delete entry">✕</button>`;
+        html += '<button onclick="openEditWeightModal(' + j + ')" class="btn btn-outline" style="padding: 4px 8px; font-size: 11px; border-radius: 6px;" title="Edit entry">✏️</button>';
+        html += '<button onclick="deleteWeightLog(' + j + ')" style="background: none; border: none; color: #EF4444; font-size: 15px; font-weight: 800; cursor: pointer; padding: 2px 6px;" title="Delete entry">✕</button>';
         html += '</div>';
         html += '</div>';
       }
@@ -2889,7 +2922,7 @@ function drawTrendsChart() {
   if (!canvas) return;
   var ctx = canvas.getContext('2d');
   var logs = (appState.weightLogs || []).slice().reverse();
-  
+
   var rect = canvas.getBoundingClientRect();
   var width = rect.width || 340;
   var height = 160;
@@ -2915,7 +2948,7 @@ function drawTrendsChart() {
   var maxW = Math.max.apply(null, weights) + 0.5;
   if (maxW === minW) { maxW += 1; minW -= 1; }
 
-  if (rangeBadge) rangeBadge.innerText = `${minW.toFixed(1)} – ${maxW.toFixed(1)} kg`;
+  if (rangeBadge) rangeBadge.innerText = minW.toFixed(1) + ' – ' + maxW.toFixed(1) + ' kg';
 
   var paddingLeft = 38;
   var paddingRight = 16;
@@ -2954,8 +2987,8 @@ function drawTrendsChart() {
   ctx.fillStyle = grad;
   ctx.beginPath();
   ctx.moveTo(points[0].x, points[0].y);
-  for (var i = 1; i < points.length; i++) {
-    ctx.lineTo(points[i].x, points[i].y);
+  for (var j = 1; j < points.length; j++) {
+    ctx.lineTo(points[j].x, points[j].y);
   }
   ctx.lineTo(points[points.length - 1].x, height - paddingBottom);
   ctx.lineTo(points[0].x, height - paddingBottom);
@@ -2966,17 +2999,17 @@ function drawTrendsChart() {
   ctx.lineWidth = 2.5;
   ctx.beginPath();
   ctx.moveTo(points[0].x, points[0].y);
-  for (var i = 1; i < points.length; i++) {
-    ctx.lineTo(points[i].x, points[i].y);
+  for (var k = 1; k < points.length; k++) {
+    ctx.lineTo(points[k].x, points[k].y);
   }
   ctx.stroke();
 
-  for (var i = 0; i < points.length; i++) {
+  for (var p = 0; p < points.length; p++) {
     ctx.fillStyle = '#FFFFFF';
     ctx.strokeStyle = '#2563EB';
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.arc(points[i].x, points[i].y, 3.5, 0, Math.PI * 2);
+    ctx.arc(points[p].x, points[p].y, 3.5, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
   }
@@ -2995,8 +3028,8 @@ function exportWeightCSV() {
   var csvContent = 'Date,Weight (kg),Notes\n';
   for (var i = 0; i < logs.length; i++) {
     var l = logs[i];
-    var escapedNote = `"${(l.notes || '').replace(/"/g, '""')}"`;
-    csvContent += `${l.date},${l.weight},${escapedNote}\n`;
+    var escapedNote = '"' + (l.notes || '').replace(/"/g, '""') + '"';
+    csvContent += l.date + ',' + l.weight + ',' + escapedNote + '\n';
   }
 
   var blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
@@ -3012,20 +3045,21 @@ function exportWeightCSV() {
 
 function exportMasterAiReviewCSV() {
   var logs = appState.weightLogs || [];
-  var csvContent = "Date,Weight_kg,Notes,Resting_HR,Leg_Soreness,Sleep_Hrs\n";
+  var csvContent = 'Date,Program_Block,Weight_kg,Notes,Resting_HR,Leg_Soreness,Sleep_Hrs\n';
 
   var rhr = (appState.fatigueData && appState.fatigueData.rhr) || 52;
   var soreness = (appState.fatigueData && appState.fatigueData.soreness) || 4;
   var sleepHrs = (appState.fatigueData && appState.fatigueData.sleepHrs) || 7.5;
+  var block = (appState.mode || 'standard').toUpperCase();
 
   if (logs.length > 0) {
     for (var i = 0; i < logs.length; i++) {
       var l = logs[i];
-      var escapedNote = `"${(l.notes || '').replace(/"/g, '""')}"`;
-      csvContent += `${l.date},${l.weight},${escapedNote},${rhr},${soreness},${sleepHrs}\n`;
+      var escapedNote = '"' + (l.notes || '').replace(/"/g, '""') + '"';
+      csvContent += l.date + ',' + block + ',' + l.weight + ',' + escapedNote + ',' + rhr + ',' + soreness + ',' + sleepHrs + '\n';
     }
   } else {
-    csvContent += `${new Date().toLocaleDateString()},--,"No weight logs",${rhr},${soreness},${sleepHrs}\n`;
+    csvContent += new Date().toLocaleDateString() + ',' + block + ',--,"No weight logs",' + rhr + ',' + soreness + ',' + sleepHrs + '\n';
   }
 
   var blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
@@ -3085,9 +3119,9 @@ function renderSentimentLog() {
     html += '<div style="background: #F8FAFC; border: 1px solid var(--border-color); border-radius: 10px; padding: 10px 12px;">';
     html += '<div class="row" style="margin-bottom: 2px;">';
     html += '<span class="badge badge-emerald">Fatigued Note</span>';
-    html += `<span style="font-size: 10px; font-weight: 700; color: var(--text-muted);">${s.date} • ${s.time}</span>`;
+    html += '<span style="font-size: 10px; font-weight: 700; color: var(--text-muted);">' + s.date + ' • ' + s.time + '</span>';
     html += '</div>';
-    html += `<div style="font-size: 12px; font-weight: 600; color: var(--text-main); margin-top: 4px;">${s.note}</div>`;
+    html += '<div style="font-size: 12px; font-weight: 600; color: var(--text-main); margin-top: 4px;">' + s.note + '</div>';
     html += '</div>';
   }
   container.innerHTML = html;
@@ -3114,8 +3148,8 @@ function saveFatigueData() {
 
   appState.fatigueData = {
     sleepHrs: sEl ? parseFloat(sEl.value) || 7.5 : 7.5,
-    rhr: rEl ? parseInt(rEl.value) || 52 : 52,
-    soreness: soEl ? parseInt(soEl.value) || 4 : 4
+    rhr: rEl ? parseInt(rEl.value, 10) || 52 : 52,
+    soreness: soEl ? parseInt(soEl.value, 10) || 4 : 4
   };
   persistState();
 }
@@ -3154,7 +3188,7 @@ function playMeditationChime(freq) {
 
     osc.start();
     osc.stop(ctx.currentTime + 3.3);
-  } catch(e) {
+  } catch (e) {
     console.log('Audio chime error:', e);
   }
 }
@@ -3206,7 +3240,7 @@ function startAmbientMeditationMusic() {
 
     filter.connect(musicMasterGain);
     musicMasterGain.connect(musicAudioContext.destination);
-  } catch(err) {
+  } catch (err) {
     console.log('Ambient music engine error:', err);
   }
 }
@@ -3221,7 +3255,7 @@ function stopAmbientMeditationMusic() {
           try {
             musicOscillators[i].stop();
             musicOscillators[i].disconnect();
-          } catch(e){}
+          } catch (e) {}
         }
         musicOscillators = [];
         if (musicAudioContext) {
@@ -3230,7 +3264,7 @@ function stopAmbientMeditationMusic() {
         musicAudioContext = null;
         musicMasterGain = null;
       }, 1900);
-    } catch(e) {
+    } catch (e) {
       console.log('Stop ambient music error:', e);
     }
   }
@@ -3256,7 +3290,7 @@ function setMeditationDuration(mins) {
 function updateMedTimerDisplay() {
   var mins = Math.floor(medSecondsRemaining / 60);
   var secs = medSecondsRemaining % 60;
-  var text = `${mins < 10 ? '0' : ''}${mins}:${secs < 10 ? '0' : ''}${secs}`;
+  var text = (mins < 10 ? '0' : '') + mins + ':' + (secs < 10 ? '0' : '') + secs;
   var el = document.getElementById('med-timer-display');
   if (el) el.innerText = text;
 }
@@ -3333,46 +3367,23 @@ function stopMeditationSession() {
 }
 
 /* ========================================================
-   HYROX BENCHMARKS
-   ======================================================== */
-function saveHyroxBenchmark(type) {
-  var val = '';
-  if (type === 'pace') {
-    var el = document.getElementById('hyrox-pace-input');
-    if (el) val = el.value;
-  }
-  if (type === 'skierg') {
-    var el = document.getElementById('hyrox-skierg-input');
-    if (el) val = el.value;
-  }
-  if (type === 'sled') {
-    var el = document.getElementById('hyrox-sled-input');
-    if (el) val = el.value;
-  }
-  
-  if (val) {
-    if (!appState.hyroxBenchmarks) appState.hyroxBenchmarks = {};
-    appState.hyroxBenchmarks[type] = val;
-    persistState();
-    showToast('Hyrox benchmark saved!');
-    renderTrendsDashboard();
-  }
-}
-
-/* ========================================================
    SETTINGS & DATA BACKUP
    ======================================================== */
 function resetCurrentWeek() {
   openConfirmModal(
-    "Reset Current Week",
+    'Reset Current Week',
     "Reset current week's workout checks, meal swaps, and day swaps? Your custom weight logs and set numbers will remain preserved.",
     function() {
       appState.dailyTracking = {};
       appState.groceryChecks = {};
-      appState.dayMapping = getDefaultDayMapping();
-      appState.hyroxDayMapping = getDefaultDayMapping();
-      appState.mealSchedule = JSON.parse(JSON.stringify(DEFAULT_MEAL_SCHEDULE));
-      appState.hyroxMealSchedule = JSON.parse(JSON.stringify(HYROX_DEFAULT_MEAL_SCHEDULE));
+      appState.dayMapping = {
+        standard: getDefaultDayMapping(),
+        hyrox: getDefaultDayMapping()
+      };
+      appState.mealSchedule = {
+        standard: JSON.parse(JSON.stringify(DEFAULT_MEAL_SCHEDULE)),
+        hyrox: JSON.parse(JSON.stringify(HYROX_DEFAULT_MEAL_SCHEDULE))
+      };
       persistState();
       selectDay(activeDay);
       showToast('Week reset successfully!');
@@ -3381,14 +3392,14 @@ function resetCurrentWeek() {
 }
 
 function exportBackupData() {
-  var dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(appState, null, 2));
+  var dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(appState, null, 2));
   var dlAnchor = document.createElement('a');
-  dlAnchor.setAttribute("href", dataStr);
-  dlAnchor.setAttribute("download", `aesthetic_apex_backup_${new Date().toISOString().slice(0,10)}.json`);
+  dlAnchor.setAttribute('href', dataStr);
+  dlAnchor.setAttribute('download', 'aesthetic_apex_backup_' + new Date().toISOString().slice(0, 10) + '.json');
   document.body.appendChild(dlAnchor);
   dlAnchor.click();
   dlAnchor.remove();
-  showToast('JSON backup downloaded');
+  showToast('JSON backup exported');
 }
 
 function importBackupData(event) {
@@ -3402,7 +3413,7 @@ function importBackupData(event) {
         init();
         showToast('Data backup successfully restored!');
       }
-    } catch(err) {
+    } catch (err) {
       showToast('Invalid JSON backup file.');
     }
   };
