@@ -1129,12 +1129,16 @@ var HYROX_WORKOUT_SCHEDULE = {
     ]
   },
   'Wed': {
-    title: 'Football Match',
-    focus: 'Competitive Match Engine (60 mins)',
+    title: 'Heavy Lower Body, Sleds & Farmer Carry',
+    focus: 'Squats, RDLs, 152kg Push, 103kg Pull & 200m Carry',
     fuelType: 'Starch Day',
     badgeType: 'badge-purple',
     exercises: [
-      { id: 'hx_w1', name: 'Football Match', description: 'High-output multi-directional aerobic & anaerobic match play', type: 'ENGINE / AEROBIC', sets: [{ defaultWeight: 'Midfield', defaultReps: '60 mins' }] }
+      { id: 'hx_su1', name: 'Back Squat', type: 'STRENGTH SETS', sets: buildSets(3, 2, '110') },
+      { id: 'hx_su2', name: 'RDLs', type: 'STRENGTH SETS', sets: buildSets(6, 2, '120') },
+      { id: 'hx_su3', name: 'Sled Push', description: 'Heavy competition drive @ 152kg', type: 'HYROX ENGINE', sets: buildSets('25m', 3, '152') },
+      { id: 'hx_su4', name: 'Sled Pull', description: 'Hand-over-hand & hip drive @ 103kg', type: 'HYROX ENGINE', sets: buildSets('25m', 3, '103') },
+      { id: 'hx_su5', name: 'Farmer Carry', description: '200m continuous grip & core endurance', type: 'HYROX ENGINE', sets: buildSets('200m', 1, '2x24') }
     ]
   },
   'Thu': {
@@ -1182,16 +1186,12 @@ var HYROX_WORKOUT_SCHEDULE = {
     ]
   },
   'Sun': {
-    title: 'Heavy Lower Body, Sleds & Farmer Carry',
-    focus: 'Squats, RDLs, 152kg Push, 103kg Pull & 200m Carry',
+    title: 'Football Match',
+    focus: 'Competitive Match Engine (60 mins)',
     fuelType: 'Starch Day',
     badgeType: 'badge-purple',
     exercises: [
-      { id: 'hx_su1', name: 'Back Squat', type: 'STRENGTH SETS', sets: buildSets(3, 2, '110') },
-      { id: 'hx_su2', name: 'RDLs', type: 'STRENGTH SETS', sets: buildSets(6, 2, '120') },
-      { id: 'hx_su3', name: 'Sled Push', description: 'Heavy competition drive @ 152kg', type: 'HYROX ENGINE', sets: buildSets('25m', 3, '152') },
-      { id: 'hx_su4', name: 'Sled Pull', description: 'Hand-over-hand & hip drive @ 103kg', type: 'HYROX ENGINE', sets: buildSets('25m', 3, '103') },
-      { id: 'hx_su5', name: 'Farmer Carry', description: '200m continuous grip & core endurance', type: 'HYROX ENGINE', sets: buildSets('200m', 1, '2x24') }
+      { id: 'hx_w1', name: 'Football Match', description: 'High-output multi-directional aerobic & anaerobic match play', type: 'ENGINE / AEROBIC', sets: [{ defaultWeight: 'Midfield', defaultReps: '60 mins' }] }
     ]
   }
 };
@@ -1264,9 +1264,11 @@ var HYROX_DEFAULT_MEAL_SCHEDULE = {
     { time: '19:00', name: 'Chicken Thighs & Veg', note: '3x Lidl Skinless & Boneless Chicken Thighs & Greens cooked in 1-cal spray', cals: 540, protein: 66 }
   ],
   'Wed': [
-    { time: '10:30', name: '2x Sourdough & 5 Eggs (1-cal spray)', note: '2x Slices Jordans Sourdough & 5x Lidl Large Eggs cooked in 1-cal spray', cals: 590, protein: 40 },
-    { time: '16:00', name: '75g Oats & Grapes (Pre-Football)', note: '75g Lidl Rolled Oats & 100g Red Seedless Grapes for pre-match glycogen', cals: 355, protein: 10 },
-    { time: '20:45', name: '3 Chicken Thighs & Veg + 60g (Dry) Rice', note: '3x Lidl Chicken Thighs, Greens & 60g (Dry Weight) Basmati Rice', cals: 755, protein: 70 }
+    { time: '08:00', name: 'Grapes (Pre-Workout)', note: '100g Red Seedless Grapes prior to heavy lower body, sleds & farmer carry', cals: 70, protein: 1 },
+    { time: '10:30', name: '2x Sourdough, 4 Eggs (1-cal spray) & Chicken Sausages', note: '2x Slices Jordans Sourdough, 4x Eggs & 2x Lidl Chicken Sausages', cals: 690, protein: 54 },
+    { time: '13:00', name: '50g Oats', note: '50g Lidl Rolled Oats midday glycogen top-up', cals: 190, protein: 6 },
+    { time: '16:00', name: 'Greek Yogurt (200g) & Almonds', note: 'Lidl Milbona 0% Greek Yogurt (200g) & tightened portion of Whole Almonds (25g)', cals: 265, protein: 25 },
+    { time: '19:00', name: 'Chicken, 60g (Dry) Rice & Veg', note: '3x Lidl Chicken Thighs, 60g (Dry) Basmati Rice & Greens', cals: 755, protein: 70 }
   ],
   'Thu': [
     { time: '07:45', name: 'Grapes (Pre-Workout)', note: '100g Red Seedless Grapes (shift to 30 mins pre-session if training afternoon/evening)', cals: 70, protein: 1 },
@@ -1286,11 +1288,9 @@ var HYROX_DEFAULT_MEAL_SCHEDULE = {
     { time: '19:00', name: 'Chicken Thighs, Veg & 60g (Dry) Rice', note: '3x Lidl Chicken Thighs, Greens & 60g (Dry) Basmati Rice (or 1-cal spray oven potatoes)', cals: 755, protein: 70 }
   ],
   'Sun': [
-    { time: '08:00', name: 'Grapes (Pre-Workout)', note: '100g Red Seedless Grapes prior to heavy lower body, sleds & farmer carry', cals: 70, protein: 1 },
-    { time: '10:30', name: '2x Sourdough, 4 Eggs (1-cal spray) & Chicken Sausages', note: '2x Slices Jordans Sourdough, 4x Eggs & 2x Lidl Chicken Sausages', cals: 690, protein: 54 },
-    { time: '13:00', name: '50g Oats', note: '50g Lidl Rolled Oats midday glycogen top-up', cals: 190, protein: 6 },
-    { time: '16:00', name: 'Greek Yogurt (200g) & Almonds', note: 'Lidl Milbona 0% Greek Yogurt (200g) & tightened portion of Whole Almonds (25g)', cals: 265, protein: 25 },
-    { time: '19:00', name: 'Chicken, 60g (Dry) Rice & Veg', note: '3x Lidl Chicken Thighs, 60g (Dry) Basmati Rice & Greens', cals: 755, protein: 70 }
+    { time: '10:30', name: '2x Sourdough & 5 Eggs (1-cal spray)', note: '2x Slices Jordans Sourdough & 5x Lidl Large Eggs cooked in 1-cal spray', cals: 590, protein: 40 },
+    { time: '16:00', name: '75g Oats & Grapes (Pre-Football)', note: '75g Lidl Rolled Oats & 100g Red Seedless Grapes for pre-match glycogen', cals: 355, protein: 10 },
+    { time: '20:45', name: '3 Chicken Thighs & Veg + 60g (Dry) Rice', note: '3x Lidl Chicken Thighs, Greens & 60g (Dry Weight) Basmati Rice', cals: 755, protein: 70 }
   ]
 };
 
@@ -1350,8 +1350,8 @@ var HYROX_GROCERY_CATEGORIES = [
   {
     title: '1. Lidl: Fresh Meat & Eggs (4:3 Deficit)',
     items: [
-      { id: 'hxg_eggs', name: 'Lidl Large Free Range Eggs', qty: '29 eggs (3x cartons of 10 or 12)', note: 'Mon (4), Tue (4), Wed (5), Thu (4), Fri (4), Sat (4), Sun (4)' },
-      { id: 'hxg_sausages', name: 'Lidl Chicken Sausages', qty: '11 sausages (2x packs)', note: 'Mon (3), Tue (3), Fri (3), Sun (2)' },
+      { id: 'hxg_eggs', name: 'Lidl Large Free Range Eggs', qty: '29 eggs (3x cartons of 10 or 12)', note: 'Mon (4), Tue (4), Wed (4), Thu (4), Fri (4), Sat (4), Sun (5)' },
+      { id: 'hxg_sausages', name: 'Lidl Chicken Sausages', qty: '11 sausages (2x packs)', note: 'Mon (3), Tue (3), Wed (2), Fri (3)' },
       { id: 'hxg_thighs', name: 'Lidl Skinless & Boneless Chicken Thighs', qty: '20 thighs (4x packs)', note: '3 thighs on Mon, Tue, Wed, Fri, Sat, Sun + 2 thighs on Thu' },
       { id: 'hxg_turkey', name: 'Lidl 2% Lean Turkey Mince', qty: '250g (1x 500g pack)', note: '125g on Thu dinner & 125g on Sat lunch' }
     ]
@@ -1359,15 +1359,15 @@ var HYROX_GROCERY_CATEGORIES = [
   {
     title: '2. Lidl: Dairy & Tightened Fats',
     items: [
-      { id: 'hxg_yogurt', name: 'Lidl Milbona 0% Greek Yogurt', qty: '2 tubs (500g each) (1.0kg total)', note: '200g tightened cap on Mon, Tue, Thu, Fri, Sun' },
-      { id: 'hxg_almonds', name: 'Whole Raw Almonds', qty: '1 bag (200g)', note: '25g tightened portion on Mon, Tue, Thu, Fri, Sun (125g total)' }
+      { id: 'hxg_yogurt', name: 'Lidl Milbona 0% Greek Yogurt', qty: '2 tubs (500g each) (1.0kg total)', note: '200g tightened cap on Mon, Tue, Wed, Thu, Fri' },
+      { id: 'hxg_almonds', name: 'Whole Raw Almonds', qty: '1 bag (200g)', note: '25g tightened portion on Mon, Tue, Wed, Thu, Fri (125g total)' }
     ]
   },
   {
     title: '3. Starches & Pantry (4 Starch Days)',
     items: [
       { id: 'hxg_bread', name: 'Jordans Sourdough Bread (Tesco)', qty: '1 loaf (8 slices total)', note: '2 slices each on Wed, Thu, Sat, Sun' },
-      { id: 'hxg_oats', name: 'Lidl Rolled Oats', qty: '1 bag (1kg)', note: '75g on Wed & Sat + 50g on Sun (200g total)' },
+      { id: 'hxg_oats', name: 'Lidl Rolled Oats', qty: '1 bag (1kg)', note: '50g on Wed + 75g on Sat & Sun (200g total)' },
       { id: 'hxg_rice', name: 'Lidl Basmati Rice (or Oven Potatoes)', qty: '1 bag (1kg)', note: '60g dry weight on Wed, Thu, Sat, Sun dinners (240g total)' },
       { id: 'hxg_spray', name: '1 Cal Cooking Spray', qty: '1 bottle', note: 'Used for all eggs, sausages, thighs & turkey mince' }
     ]
@@ -1468,6 +1468,16 @@ function sanitizeHyroxMealSchedule(scheduleObj) {
       }
     }
   });
+  if (
+    scheduleObj['Wed'] && scheduleObj['Wed'][0] &&
+    scheduleObj['Sun'] && scheduleObj['Sun'][0] &&
+    scheduleObj['Wed'][0].name === '2x Sourdough & 5 Eggs (1-cal spray)' &&
+    scheduleObj['Sun'][0].name === 'Grapes (Pre-Workout)'
+  ) {
+    var oldWed = scheduleObj['Wed'];
+    scheduleObj['Wed'] = scheduleObj['Sun'];
+    scheduleObj['Sun'] = oldWed;
+  }
   return scheduleObj;
 }
 
@@ -2871,7 +2881,7 @@ function renderTrendsDashboard() {
       } else {
         coachBadge.innerText = 'Hyrox Primed (4:3)';
         coachBadge.className = 'badge badge-emerald';
-        coachMsg.innerText = '4:3 Starch deficit and aerobic engine are calibrated. Ready for Thursday compromised rounds, Saturday 1km thresholds, and Sunday heavy sleds.';
+        coachMsg.innerText = '4:3 Starch deficit and aerobic engine are calibrated. Ready for Wednesday heavy sleds, Thursday compromised rounds, Saturday 1km thresholds, and Sunday football.';
       }
     } else {
       if (soreness >= 7) {
